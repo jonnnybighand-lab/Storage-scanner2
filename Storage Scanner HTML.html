@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Storage Scanner</title>
+<style>
+:root{
+  --bg:#e9efec; --card:#ffffff; --card2:#f2f6f4; --ink:#14201c; --muted:#52665e;
+  --line:#c9d6d0; --accent:#0b6e5d; --accent-ink:#ffffff; --amber:#b45309; --amber-bg:#fef3c7;
+  --danger:#b42318; --danger-bg:#fee4e2; --ok-bg:#d3f8df; --radius:16px;
+  --shadow:0 2px 10px rgba(16,40,32,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1513; --card:#18211e; --card2:#1f2a26; --ink:#eef5f1; --muted:#a7bab1;
+    --line:#33443d; --accent:#2fbf9f; --accent-ink:#06231c; --amber:#fbbf24; --amber-bg:#3a2c07;
+    --danger:#fda29b; --danger-bg:#3d1712; --ok-bg:#0c3527; --shadow:0 2px 10px rgba(0,0,0,.4); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+main{max-width:860px;margin:0 auto;padding:18px 14px 110px}
+h1{font-size:30px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.02em}
+h2{font-size:23px;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:0 0 10px}
+.lede{color:var(--muted);font-size:18px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px 16px;margin:16px 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);cursor:pointer;font-weight:600}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+button.warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+button.danger{background:var(--danger-bg);color:var(--danger);border-color:transparent}
+button.big{font-size:19px;min-height:58px;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{
+  width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-weight:600;margin:10px 0 4px}
+label.check{display:flex;align-items:center;gap:12px;min-height:48px;margin:6px 0;cursor:pointer}
+input[type=checkbox]{width:26px;height:26px;flex:0 0 auto;accent-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr 1fr}}
+.muted{color:var(--muted)} .small{font-size:15px}
+.notice{border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card2);border:1px solid var(--line)}
+.notice.amber{background:var(--amber-bg);border-color:var(--amber)}
+.notice.error{background:var(--danger-bg);color:var(--danger);border-color:transparent}
+.notice.ok{background:var(--ok-bg)}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.mode-grid{grid-template-columns:1fr}}
+.mode-card{border:2px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;background:var(--card2)}
+.mode-card.selected{border-color:var(--accent);background:var(--ok-bg)}
+.mode-card h3{margin-bottom:4px}
+.mode-card input{width:24px;height:24px;accent-color:var(--accent);vertical-align:-4px;margin-right:8px}
+.cam-wrap{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;margin:12px 0}
+.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+  color:#d7e5de;text-align:center;padding:20px;background:linear-gradient(160deg,#17352c,#0a1713)}
+.cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.auto-badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.72);color:#fff;
+  padding:8px 14px;border-radius:999px;font-weight:700;display:none}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;
+  padding:8px 2px;border-top:1px solid var(--line)}
+.switch-row .txt{flex:1}
+.switch{position:relative;width:64px;height:38px;flex:0 0 auto;display:inline-block}
+.switch input{appearance:none;-webkit-appearance:none;width:64px;height:38px;margin:0;cursor:pointer;
+  border-radius:999px;background:var(--line);border:1px solid var(--line);position:relative;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:29px}
+.switch input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.switch .track{display:none}
+button.hero-auto{font-size:22px;min-height:72px;border-radius:18px;margin:14px 0 4px}
+.item,.scan{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child,.scan:first-child{border-top:none}
+.thumb{width:84px;height:84px;flex:0 0 auto;border-radius:14px;object-fit:cover;border:1px solid var(--line);
+  background:var(--card2);cursor:pointer;padding:0;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.placeholder{display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--muted)}
+.body-col{flex:1;min-width:0}
+.item-name{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--card2);
+  border:1px solid var(--line);font-size:14px;font-weight:700;margin:2px 4px 2px 0}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:44px;min-height:44px;padding:0;font-size:22px}
+.stepper .qty{min-width:36px;text-align:center;font-weight:800;font-size:19px}
+.group-head{margin:20px 0 2px;padding:10px 12px;background:var(--card2);border-radius:12px;
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.totals{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.totals .t{flex:1 1 100px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+.totals .n{font-size:24px;font-weight:800;display:block}
+details{margin-top:10px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;padding:6px 2px}
+.sugg{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.sugg input[type=text]{flex:1}
+.sugg input[type=number]{width:84px;flex:0 0 auto}
+#bulkBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);
+  border-top:2px solid var(--accent);box-shadow:0 -4px 18px rgba(0,0,0,.18);
+  padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none}
+#bulkBar .inner{max-width:860px;margin:0 auto}
+#bulkBar .grid3{grid-template-columns:1fr 1fr 1fr;gap:8px}
+#bulkBar label{margin:4px 0 2px;font-size:15px}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:60;background:#14201c;color:#fff;border-radius:14px;padding:14px 16px;display:none;
+  align-items:center;gap:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:832px;margin:0 auto}
+#toast button{background:#fff;color:#14201c;border:none;min-height:44px}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:80;display:none;
+  align-items:flex-end;justify-content:center;padding:0}
+.modal{background:var(--card);color:var(--ink);width:100%;max-width:760px;max-height:92vh;overflow:auto;
+  border-radius:20px 20px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:700px){.modal-back{align-items:center;padding:20px}.modal{border-radius:20px}}
+.modal img.big-img{width:100%;border-radius:14px;display:block}
+canvas.pad{width:100%;height:300px;background:#fff;border:1px solid var(--line);border-radius:14px;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
+canvas.draw{width:100%;border-radius:14px;border:1px solid var(--line);touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block;background:#fff}
+.swatch{width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;border:3px solid var(--line);flex:0 0 auto}
+.swatch.sel{border-color:var(--ink);outline:2px solid var(--card)}
+.note-row{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
+.note-row img{width:96px;height:96px;object-fit:cover;border-radius:12px;cursor:pointer}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.label-card{border:3px solid var(--ink);border-radius:8px;padding:18px;margin:14px 0;background:#fff;color:#000}
+.label-card h3{font-size:28px;margin:0 0 4px}
+.label-card ul{margin:8px 0 0;padding-left:22px;font-size:18px}
+.hidden{display:none!important}
+.file-label{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 16px;
+  border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer;text-align:center;margin:0}
+.file-label{flex-direction:column;gap:8px}
+.file-label input{width:100%;min-height:44px;font-size:16px}
+ol.steps li{margin-bottom:8px}
+@media print{
+  body{background:#fff}
+  body.labels-open main>*{display:none!important}
+  body.labels-open #labelsSection{display:block!important;border:none;box-shadow:none}
+  body.labels-open #labelsSection .no-print{display:none!important}
+  #bulkBar,#toast{display:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Scan your storage</h1>
+  <p class="lede">Point the camera at a shelf or box, scan it, confirm what it found, and build a searchable list with photos — so you can find anything again.</p>
+
+  <button type="button" class="primary big hero-auto" id="heroAutoBtn">▶ Auto-scan — just pan and tilt</button>
+  <p class="muted" style="text-align:center">One tap opens the camera and snaps by itself while you pan slowly across the shelves. Voice tells you what it sees; a big Stop button ends it.</p>
+
+  <section class="card" aria-labelledby="modeH">
+    <h2 id="modeH">Who identifies your scans?</h2>
+    <div class="mode-grid">
+      <label class="mode-card" id="modeGeminiCard">
+        <h3><input type="radio" name="mode" id="modeGemini" value="gemini">Gemini AI key</h3>
+        <p class="small muted">Items are identified right away using your own Gemini key. The key is stored only in this browser — never in this file.</p>
+      </label>
+      <label class="mode-card" id="modeQueueCard">
+        <h3><input type="radio" name="mode" id="modeQueue" value="queue">Chattabox identifies it</h3>
+        <p class="small muted">No key needed. Photos wait safely in this browser — download them and send them to Chattabox in chat to identify.</p>
+      </label>
+    </div>
+    <details id="keyDetails">
+      <summary>Gemini key settings</summary>
+      <div class="notice amber"><strong>Keep your key private.</strong> Never put your Gemini key in the GitHub code. Type it here, on your phone only — it is saved in this browser, and it is never included in backups or exports.</div>
+      <label for="keyInput">Your Gemini API key</label>
+      <input type="password" id="keyInput" autocomplete="off" placeholder="Paste your key here">
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="primary" id="saveKeyBtn">Save key in this browser</button>
+        <button type="button" class="danger" id="clearKeyBtn">Remove saved key</button>
+      </div>
+      <p class="small muted" id="keyStatus" role="status"></p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="camH">
+    <h2 id="camH">Camera</h2>
+    <div class="grid3">
+      <div><label for="scanLocation">Location</label><input type="text" id="scanLocation" placeholder="e.g. Storage unit"></div>
+      <div><label for="scanBox">Box</label><input type="text" id="scanBox" placeholder="e.g. Box 3"></div>
+      <div><label for="scanShelf">Shelf</label><input type="text" id="scanShelf" placeholder="e.g. Top shelf"></div>
+    </div>
+    <p class="small muted">These are remembered and copied onto every scan and item, until you change them.</p>
+    <div class="cam-wrap">
+      <video id="camVideo" playsinline muted></video>
+      <div class="cam-placeholder" id="camPlaceholder">
+        <strong style="font-size:20px">Camera is off</strong>
+        <span>Tap “Open camera” below. On a phone, the back camera is used.</span>
+      </div>
+      <div class="cam-flash" id="camFlash"></div>
+      <div class="auto-badge" id="autoBadge">Auto-scan: 0 taken</div>
+    </div>
+    <div id="camMsg" role="status"></div>
+    <div class="row">
+      <button type="button" class="primary" id="openCamBtn">Open camera</button>
+      <button type="button" id="torchBtn" disabled>Flashlight</button>
+    </div>
+    <div style="height:10px"></div>
+    <button type="button" class="big" id="scanBtn">Manual snap — tap each time (Scan this view)</button>
+    <div class="switch-row">
+      <div class="txt"><strong>Auto-scan while I pan</strong><br>
+      <span class="small muted">Snaps by itself about every 3 seconds. Pan slowly and hold steady on each shelf for a moment. Stops after 30 photos.</span></div>
+      <span class="switch"><input type="checkbox" id="autoToggle" aria-label="Auto-scan while I pan"><span class="track"></span></span>
+    </div>
+    <div class="row">
+      <button type="button" class="warn big hidden" id="stopAutoBtn" style="flex:2">■ Stop auto-scan</button>
+      <button type="button" class="big hidden" id="muteBtn" style="flex:1">Mute voice</button>
+    </div>
+    <div class="switch-row">
+      <div class="txt"><strong>Tell me what it sees</strong><br>
+      <span class="small muted">On by default during auto-scan: announces the start, what each scan found, unclear views, and a stop summary. Mute any time.</span></div>
+      <span class="switch"><input type="checkbox" id="voiceToggle" aria-label="Tell me what it sees"><span class="track"></span></span>
+    </div>
+    <label class="file-label" for="libraryInput">Choose a photo from my library instead
+      <input type="file" id="libraryInput" aria-label="Choose a photo from my library" accept="image/*">
+    </label>
+    <p class="small muted">No camera, or camera blocked? Choosing a photo works the same way.</p>
+  </section>
+
+  <section class="card" aria-labelledby="waitingH">
+    <h2 id="waitingH">Waiting scans</h2>
+    <p class="muted" id="waitingIntro">Photos waiting to be identified or confirmed.</p>
+    <div class="row">
+      <button type="button" id="downloadWaitingBtn">Download waiting photos</button>
+    </div>
+    <div id="scansList"></div>
+    <p class="muted" id="scansEmpty">Nothing waiting. Scan a shelf above and it will appear here.</p>
+  </section>
+
+  <section class="card" aria-labelledby="listH">
+    <h2 id="listH">Your storage list</h2>
+    <div class="totals" id="totals"></div>
+    <label for="searchInput">Search your list</label>
+    <div class="row">
+      <input type="search" id="searchInput" placeholder="Name, Location, Box, Shelf, or note…" style="flex:3">
+      <button type="button" id="clearSearchBtn" style="flex:1">Clear search</button>
+    </div>
+    <div class="grid2">
+      <div><label for="groupBy">Group by</label>
+        <select id="groupBy">
+          <option value="">No grouping</option><option value="location">Location</option>
+          <option value="box">Box</option><option value="shelf">Shelf</option><option value="tag">Status tag</option>
+        </select></div>
+      <div><label for="filterBy">Show only</label>
+        <select id="filterBy"><option value="">Everything</option></select></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="readBtn">Read my list aloud</button>
+      <button type="button" id="stopReadBtn">Stop reading</button>
+    </div>
+    <details>
+      <summary>Add an item by hand</summary>
+      <label for="addName">Item name</label><input type="text" id="addName" placeholder="e.g. Winter tires">
+      <div class="grid2">
+        <div><label for="addQty">Quantity</label><input type="number" id="addQty" aria-label="Quantity" min="1" value="1"></div>
+        <div><label for="addValue">Estimated value ($) — optional</label><input type="number" id="addValue" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <div class="grid3">
+        <div><label for="addLocation">Location</label><input type="text" id="addLocation" aria-label="Location"></div>
+        <div><label for="addBox">Box</label><input type="text" id="addBox" aria-label="Box"></div>
+        <div><label for="addShelf">Shelf</label><input type="text" id="addShelf" aria-label="Shelf"></div>
+      </div>
+      <label for="addTag">Status tag</label>
+      <select id="addTag"><option>Keep</option><option>Sell</option><option>Donate</option><option>Throw out</option><option>Move</option></select>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="addItemBtn">Add item</button>
+    </details>
+    <div id="itemsList"></div>
+    <p class="muted" id="itemsEmpty">Your list is empty. Scan something above, or add an item by hand.</p>
+    <p class="notice hidden" id="noMatch">Nothing matches that search. Try a shorter word, or tap “Clear search”.</p>
+  </section>
+
+  <section class="card" id="labelsSection" aria-labelledby="labelsH">
+    <h2 id="labelsH" class="no-print">Printable labels</h2>
+    <p class="muted no-print">Make a label for each box, shelf, or location, listing what is inside. Show the labels, then screenshot them or print from your browser to stick on the box.</p>
+    <div class="no-print">
+      <label for="labelType">Label for each</label>
+      <select id="labelType"><option value="box">Box</option><option value="shelf">Shelf</option><option value="location">Location</option></select>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="showLabelsBtn">Show printable labels</button>
+    </div>
+    <div id="labelsArea"></div>
+  </section>
+
+  <section class="card" aria-labelledby="exportH">
+    <h2 id="exportH">Export &amp; backup</h2>
+    <div class="grid2">
+      <button type="button" id="csvBtn">Download CSV</button>
+      <button type="button" id="copyBtn">Copy list as text</button>
+      <button type="button" id="backupBtn">Download backup file</button>
+      <label class="file-label" for="importInput">Restore from backup
+        <input type="file" id="importInput" aria-label="Restore from backup file" accept="application/json,.json">
+      </label>
+    </div>
+    <p class="small muted" id="exportMsg" role="status"></p>
+    <h3 style="margin-top:16px">Where is my list saved?</h3>
+    <p>Your list, photos, and notes are saved <strong>in this browser, on this phone</strong>. There is no account and no server. Clearing this browser's data can wipe the list, and a different browser or phone starts empty — so download a backup file regularly and keep it somewhere safe. Your Gemini key is also saved only in this browser and is never put into a backup.</p>
+  </section>
+
+  <section class="card" aria-labelledby="helpH">
+    <h2 id="helpH">Help — putting this on GitHub &amp; Cloudflare</h2>
+    <details>
+      <summary>How to use it</summary>
+      <ol class="steps">
+        <li>Choose who identifies scans: your Gemini key, or Chattabox (photos queue here to download and send in chat).</li>
+        <li>Fill in Location / Box / Shelf, open the camera, and tap “Scan this view” — or turn on Auto-scan and pan slowly, holding steady on each shelf.</li>
+        <li>Confirm the items it found. They join “Your storage list” with a thumbnail beside each name — tap a thumbnail to see the photo bigger.</li>
+        <li>Search, group by Box or Shelf, tag items Keep / Sell / Donate / Throw out / Move, and add notes by typing, voice, pen, or photo.</li>
+        <li>Download a backup file now and then. That file is your safety copy.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Put it on GitHub Pages</summary>
+      <ol class="steps">
+        <li>On github.com, make a new repository (for example <strong>storage-scanner</strong>).</li>
+        <li>Upload this file and name it <strong>index.html</strong> (“Add file” → “Upload files”).</li>
+        <li>In the repository, open <strong>Settings → Pages</strong>, choose “Deploy from a branch”, branch <strong>main</strong>, folder <strong>/ (root)</strong>, and save.</li>
+        <li>After a minute, GitHub shows your link. Open it on your phone — the camera works because the page is served over HTTPS.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Run it with Cloudflare Pages</summary>
+      <ol class="steps">
+        <li>In Cloudflare, open <strong>Workers &amp; Pages → Create → Pages → Connect to Git</strong> and pick your GitHub repository.</li>
+        <li>Leave the build command empty and the output folder as the root — this is one plain HTML file, there is nothing to build.</li>
+        <li>Deploy. Cloudflare gives you a <strong>pages.dev</strong> link over HTTPS, so the camera is allowed. Every time you update the file on GitHub, Cloudflare redeploys it.</li>
+      </ol>
+    </details>
+    <div class="notice amber"><strong>One warning:</strong> never put your Gemini key in the GitHub code — anyone could read it. The key goes in “Gemini key settings” at the top of this page, on your phone only.</div>
+  </section>
+</main>
+
+<div id="bulkBar" role="region" aria-label="Bulk move">
+  <div class="inner">
+    <strong id="bulkCount">0 selected</strong>
+    <div class="grid3">
+      <div><label for="bulkLocation">Location</label><input type="text" id="bulkLocation" aria-label="Bulk move Location"></div>
+      <div><label for="bulkBox">Box</label><input type="text" id="bulkBox" aria-label="Bulk move Box"></div>
+      <div><label for="bulkShelf">Shelf</label><input type="text" id="bulkShelf" aria-label="Bulk move Shelf"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="primary" id="bulkApplyBtn">Move selected here</button>
+      <button type="button" id="bulkClearBtn">Clear selection</button>
+    </div>
+    <p class="small muted">Leave a field blank to keep what each item already has.</p>
+  </div>
+</div>
+
+<div id="toast" role="status"><span id="toastText" style="flex:1"></span><button type="button" id="toastBtn" class="hidden">Undo</button></div>
+
+<div class="modal-back" id="confirmBack">
+  <div class="modal" role="alertdialog" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMsg"></p>
+    <div class="row">
+      <button type="button" class="primary" id="confirmYes">Yes</button>
+      <button type="button" id="confirmNo">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="imageBack">
+  <div class="modal">
+    <h2 id="imageTitle">Photo</h2>
+    <img class="big-img" id="imageBig" alt="Enlarged scan photo">
+    <div style="height:12px"></div>
+    <button type="button" class="primary big" id="imageClose">Close</button>
+  </div>
+</div>
+
+<div class="modal-back" id="notesBack">
+  <div class="modal">
+    <h2 id="notesTitle">Notes</h2>
+    <div id="notesList"></div>
+    <div class="tabs" role="tablist" aria-label="Add a note">
+      <button type="button" data-tab="type" aria-selected="true">Type</button>
+      <button type="button" data-tab="voice" aria-selected="false">Voice</button>
+      <button type="button" data-tab="pen" aria-selected="false">Pen</button>
+      <button type="button" data-tab="photo" aria-selected="false">Photo</button>
+    </div>
+    <div data-pane="type">
+      <label for="noteText">Typed note</label>
+      <textarea id="noteText" placeholder="Write a note…"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="saveTextNoteBtn">Save typed note</button>
+    </div>
+    <div data-pane="voice" class="hidden">
+      <p class="muted">Tap the button and speak. Your words appear below — fix anything before saving.</p>
+      <button type="button" class="primary big" id="dictateBtn">Start dictation</button>
+      <p class="small muted" id="dictateMsg" role="status"></p>
+      <label for="voiceText">What you said (editable)</label>
+      <textarea id="voiceText" placeholder="Your spoken note will appear here…"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="saveVoiceNoteBtn">Save voice note</button>
+    </div>
+    <div data-pane="pen" class="hidden">
+      <p class="muted">Write or draw with your finger or pencil.</p>
+      <canvas class="pad" id="penCanvas" width="900" height="450" aria-label="Handwriting pad"></canvas>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="penDrawBtn" class="primary">Pen</button>
+        <button type="button" id="penEraseBtn">Eraser</button>
+        <button type="button" id="penClearBtn" class="warn">Clear pad</button>
+      </div>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="savePenNoteBtn">Save pen note</button>
+    </div>
+    <div data-pane="photo" class="hidden">
+      <label class="file-label" for="notePhotoInput">Take or choose a photo
+        <input type="file" id="notePhotoInput" aria-label="Take or choose a photo note" accept="image/*">
+      </label>
+      <div id="notePhotoPreview"></div>
+      <label for="noteCaption">Caption (optional)</label>
+      <input type="text" id="noteCaption" placeholder="e.g. Scratch on the left side">
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="savePhotoNoteBtn">Save photo note</button>
+      <p class="small muted">After saving, use “Draw on photo” beside it to circle or mark things. The original is always kept.</p>
+    </div>
+    <div style="height:14px"></div>
+    <button type="button" class="big" id="notesClose">Done</button>
+  </div>
+</div>
+
+<div class="modal-back" id="drawBack">
+  <div class="modal">
+    <h2>Draw on photo</h2>
+    <canvas class="draw" id="drawCanvas" aria-label="Draw on this photo"></canvas>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button type="button" class="swatch sel" data-color="#e11d48" style="background:#e11d48" aria-label="Red pen"></button>
+      <button type="button" class="swatch" data-color="#f59e0b" style="background:#f59e0b" aria-label="Orange pen"></button>
+      <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="Blue pen"></button>
+      <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a" aria-label="Green pen"></button>
+      <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White pen"></button>
+    </div>
+    <label for="drawWidth">Line thickness</label>
+    <input type="range" id="drawWidth" min="2" max="24" value="7" style="width:100%;min-height:44px">
+    <div class="row">
+      <button type="button" id="drawUndoBtn">Undo stroke</button>
+      <button type="button" id="drawClearBtn" class="warn">Clear drawing</button>
+    </div>
+    <div style="height:10px"></div>
+    <button type="button" class="primary big" id="drawSaveBtn">Save annotated copy</button>
+    <div style="height:10px"></div>
+    <button type="button" class="big" id="drawCancelBtn">Cancel</button>
+  </div>
+</div>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function money(n){return "$"+(Math.round((+n||0)*100)/100).toFixed(2).replace(/\.00$/,"")}
+var TAGS=["Keep","Sell","Donate","Throw out","Move"];
+var state={items:[],scans:[],settings:{mode:"queue",voice:true,location:"",box:"",shelf:""}};
+var geminiKey="";
+try{geminiKey=localStorage.getItem("storageScannerGeminiKey")||""}catch(e){}
+var selected={}; /* itemId -> true */
+var lastDeleted=null, toastTimer=null;
+
+/* ---------- persistence: IndexedDB, localStorage fallback ---------- */
+var dbPromise=null;
+function openDb(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise(function(resolve,reject){
+    if(!window.indexedDB){reject(new Error("no idb"));return}
+    var req=indexedDB.open("storage-scanner-html",1);
+    req.onupgradeneeded=function(){req.result.createObjectStore("kv")};
+    req.onsuccess=function(){resolve(req.result)};
+    req.onerror=function(){reject(req.error)};
+  });
+  return dbPromise;
+}
+function idbGet(key){return openDb().then(function(db){return new Promise(function(res,rej){
+  var r=db.transaction("kv","readonly").objectStore("kv").get(key);
+  r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};})})}
+function idbSet(key,val){return openDb().then(function(db){return new Promise(function(res,rej){
+  var r=db.transaction("kv","readwrite").objectStore("kv").put(val,key);
+  r.onsuccess=function(){res()};r.onerror=function(){rej(r.error)};})})}
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    var payload=JSON.stringify(state);
+    idbSet("state",payload).catch(function(){
+      try{localStorage.setItem("storageScannerState",payload)}
+      catch(e){showToast("Could not save — browser storage may be full. Download a backup now.")}
+    });
+  },150);
+}
+function loadState(){
+  return idbGet("state").catch(function(){return null}).then(function(raw){
+    if(!raw){try{raw=localStorage.getItem("storageScannerState")}catch(e){}}
+    if(raw){try{var p=JSON.parse(raw);
+      if(p&&Array.isArray(p.items)&&Array.isArray(p.scans)){state=p;
+        state.settings=Object.assign({mode:"queue",voice:true,location:"",box:"",shelf:""},p.settings||{});}
+    }catch(e){}}
+  });
+}
+
+/* ---------- toast + confirm ---------- */
+function showToast(msg,undoFn){
+  var t=$("toast");$("toastText").textContent=msg;t.style.display="flex";
+  var b=$("toastBtn");
+  if(undoFn){b.classList.remove("hidden");b.onclick=function(){hideToast();undoFn()}}
+  else b.classList.add("hidden");
+  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,undoFn?12000:4500);
+}
+function hideToast(){$("toast").style.display="none"}
+var confirmResolve=null;
+function askConfirm(title,msg,yesLabel,noLabel){
+  $("confirmTitle").textContent=title;$("confirmMsg").textContent=msg;
+  $("confirmYes").textContent=yesLabel||"Yes";$("confirmNo").textContent=noLabel||"Cancel";
+  $("confirmBack").style.display="flex";
+  return new Promise(function(res){confirmResolve=res});
+}
+function settleConfirm(v){$("confirmBack").style.display="none";if(confirmResolve){confirmResolve(v);confirmResolve=null}}
+$("confirmYes").onclick=function(){settleConfirm(true)};
+$("confirmNo").onclick=function(){settleConfirm(false)};
+
+/* ---------- speech ---------- */
+function speak(text){
+  if(!state.settings.voice||!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.rate=1;speechSynthesis.speak(u)}catch(e){}
+}
+function stopSpeaking(){try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- image helpers ---------- */
+function compressImage(src,maxDim,quality){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var scale=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+      var c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",quality||0.82));
+    };
+    img.onerror=function(){resolve(src)};
+    img.src=src;
+  });
+}
+function fileToDataUrl(file){
+  return new Promise(function(resolve,reject){
+    var r=new FileReader();
+    r.onload=function(){compressImage(r.result,1280,0.82).then(resolve)};
+    r.onerror=reject;r.readAsDataURL(file);
+  });
+}
+function download(name,href){
+  var a=document.createElement("a");a.href=href;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function downloadText(name,text,type){
+  var blob=new Blob([text],{type:type||"text/plain"});
+  var url=URL.createObjectURL(blob);download(name,url);
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+}
+
+/* ---------- places ---------- */
+function currentPlace(){
+  return {location:$("scanLocation").value.trim(),box:$("scanBox").value.trim(),shelf:$("scanShelf").value.trim()};
+}
+function rememberPlace(){
+  var p=currentPlace();
+  state.settings.location=p.location;state.settings.box=p.box;state.settings.shelf=p.shelf;save();
+}
+function placeText(o){
+  var bits=[];
+  if(o.location)bits.push(o.location);
+  if(o.box)bits.push(o.box);
+  if(o.shelf)bits.push(o.shelf);
+  return bits.length?bits.join(" · "):"No location set";
+}
+function normName(s){return String(s||"").trim().toLowerCase().replace(/\s+/g," ")}
+function findDuplicate(name,place){
+  return state.items.find(function(it){
+    return normName(it.name)===normName(name)&&
+      normName(it.location)===normName(place.location)&&
+      normName(it.box)===normName(place.box)&&
+      normName(it.shelf)===normName(place.shelf);
+  });
+}
+/* Add items, asking once about merging duplicates. list:[{name,qty,thumb,place,tag,value}] */
+function addItems(list){
+  var dupes=list.filter(function(x){return findDuplicate(x.name,x.place)});
+  var finish=function(merge){
+    list.forEach(function(x){
+      var d=merge?findDuplicate(x.name,x.place):null;
+      if(d){d.qty+=x.qty;if(!d.thumb&&x.thumb)d.thumb=x.thumb;}
+      else state.items.push({id:uid(),name:x.name,qty:x.qty,location:x.place.location,box:x.place.box,
+        shelf:x.place.shelf,tag:x.tag||"Keep",value:x.value||0,thumb:x.thumb||"",notes:x.notes||[]});
+    });
+    save();renderAll();
+  };
+  if(dupes.length){
+    var names=dupes.map(function(x){return x.name}).join(", ");
+    return askConfirm("Already on your list",
+      names+" — already listed in the same place. Add the quantity to the existing item, or list separately?",
+      "Merge quantities","List separately").then(function(merge){finish(merge);return merge});
+  }
+  finish(false);return Promise.resolve(false);
+}
+</script>
+<script>
+/* ---------- rendering ---------- */
+function notesCount(o){return (o.notes||[]).length}
+function renderMode(){
+  var g=state.settings.mode==="gemini";
+  $("modeGemini").checked=g;$("modeQueue").checked=!g;
+  $("modeGeminiCard").classList.toggle("selected",g);
+  $("modeQueueCard").classList.toggle("selected",!g);
+  $("keyStatus").textContent=geminiKey?"A key is saved in this browser.":"No key saved yet.";
+  $("waitingIntro").textContent=g
+    ?"Photos waiting to be identified or confirmed. Tap “Identify with Gemini”, then confirm what it found."
+    :"Chattabox mode: photos wait here safely. Download them and send them to Chattabox in chat to identify, then add the items by hand — or switch to a Gemini key above.";
+}
+function renderScans(){
+  var wrap=$("scansList");
+  $("scansEmpty").style.display=state.scans.length?"none":"block";
+  $("downloadWaitingBtn").disabled=!state.scans.length;
+  wrap.innerHTML=state.scans.map(function(sc){
+    var when=new Date(sc.created).toLocaleString();
+    var status="";
+    if(sc.status==="identifying")status='<p class="notice">Identifying… hold on a moment.</p>';
+    else if(sc.status==="error")status='<p class="notice error">'+esc(sc.error||"Identification failed.")+' Your photo is safe here — try again, or download it for Chattabox.</p>';
+    else if(sc.status==="suggested"&&sc.suggestions&&sc.suggestions.length){
+      status='<h3>Found — confirm before adding</h3>'+sc.suggestions.map(function(s,i){
+        return '<div class="sugg"><label class="check" style="margin:0"><input type="checkbox" data-sugg-check="'+i+'" checked aria-label="Include '+esc(s.name)+'"></label>'+
+        '<input type="text" data-sugg-name="'+i+'" value="'+esc(s.name)+'" aria-label="Item name">'+
+        '<input type="number" data-sugg-qty="'+i+'" min="1" value="'+(s.qty||1)+'" aria-label="Quantity"></div>';
+      }).join("")+
+      '<div class="row" style="margin-top:10px"><button type="button" class="primary" data-action="add-suggestions" data-id="'+sc.id+'">Add selected to my list</button></div>';
+    }
+    else if(sc.status==="suggested")status='<p class="notice amber">Nothing clear in that view. Try holding steady, moving closer, or adding items by hand. The photo is kept here.</p>';
+    else status='<p class="muted small">Waiting to be identified.</p>';
+    return '<article class="scan" data-scan="'+sc.id+'">'+
+      '<button type="button" class="thumb" data-action="enlarge" data-src="'+sc.id+'" aria-label="See scan photo bigger"><img src="'+sc.src+'" alt="Scan photo"></button>'+
+      '<div class="body-col"><div class="item-name">Scan — '+esc(when)+'</div>'+
+      '<div class="meta">'+esc(placeText(sc))+'</div>'+status+
+      '<div class="grid3">'+
+        '<div><label>Location<input type="text" data-scan-field="location" value="'+esc(sc.location)+'"></label></div>'+
+        '<div><label>Box<input type="text" data-scan-field="box" value="'+esc(sc.box)+'"></label></div>'+
+        '<div><label>Shelf<input type="text" data-scan-field="shelf" value="'+esc(sc.shelf)+'"></label></div>'+
+      '</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button type="button" class="primary" data-action="identify" data-id="'+sc.id+'">Identify with Gemini</button>'+
+        '<button type="button" data-action="notes" data-kind="scan" data-id="'+sc.id+'">Notes ('+notesCount(sc)+')</button>'+
+        '<button type="button" data-action="download-scan" data-id="'+sc.id+'">Download photo</button>'+
+        '<button type="button" class="danger" data-action="delete-scan" data-id="'+sc.id+'">Delete scan</button>'+
+      '</div></div></article>';
+  }).join("");
+}
+function itemMatches(it,q){
+  if(!q)return true;
+  var hay=[it.name,it.location,it.box,it.shelf,it.tag].concat((it.notes||[]).map(function(n){return (n.text||"")+" "+(n.caption||"")})).join(" ").toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
+}
+function groupValue(it,field){
+  if(field==="tag")return it.tag||"Keep";
+  return (it[field]||"").trim()||"(not set)";
+}
+function renderFilterOptions(){
+  var field=$("groupBy").value, sel=$("filterBy"), keep=sel.value;
+  if(!field){sel.innerHTML='<option value="">Everything</option>';sel.disabled=true;return}
+  sel.disabled=false;
+  var counts={};
+  state.items.forEach(function(it){var v=groupValue(it,field);counts[v]=(counts[v]||0)+1});
+  sel.innerHTML='<option value="">Everything</option>'+Object.keys(counts).sort().map(function(v){
+    return '<option value="'+esc(v)+'">'+esc(v)+' ('+counts[v]+')</option>'}).join("");
+  if(counts[keep])sel.value=keep;
+}
+function itemHtml(it){
+  var thumb=it.thumb
+    ?'<button type="button" class="thumb" data-action="enlarge-item" data-id="'+it.id+'" aria-label="See photo of '+esc(it.name)+' bigger"><img src="'+it.thumb+'" alt="Photo of '+esc(it.name)+'"></button>'
+    :'<div class="thumb placeholder" aria-hidden="true">'+esc((it.name||"?").trim().charAt(0).toUpperCase()||"?")+'</div>';
+  var tagOpts=TAGS.map(function(t){return '<option'+(t===it.tag?" selected":"")+'>'+t+'</option>'}).join("");
+  return '<article class="item" data-item="'+it.id+'">'+thumb+
+    '<div class="body-col">'+
+    '<div class="item-name">'+esc(it.name)+'</div>'+
+    '<div class="meta">'+esc(placeText(it))+'</div>'+
+    '<div><span class="pill">'+esc(it.tag||"Keep")+'</span>'+(it.value?'<span class="pill">Est. '+money(it.value)+'</span>':'')+'</div>'+
+    '<div class="row" style="margin-top:6px;align-items:center">'+
+      '<span class="stepper"><button type="button" data-action="qty-minus" data-id="'+it.id+'" aria-label="One less '+esc(it.name)+'">−</button>'+
+      '<span class="qty" aria-label="Quantity">'+it.qty+'</span>'+
+      '<button type="button" data-action="qty-plus" data-id="'+it.id+'" aria-label="One more '+esc(it.name)+'">+</button></span>'+
+      '<label class="check" style="flex:0 1 auto"><input type="checkbox" data-select-item="'+it.id+'"'+(selected[it.id]?" checked":"")+'> Select</label>'+
+    '</div>'+
+    '<div class="grid2">'+
+      '<div><label>Status tag<select data-item-tag="'+it.id+'">'+tagOpts+'</select></label></div>'+
+      '<div><label>Estimated value ($)<input type="number" min="0" step="0.01" data-item-value="'+it.id+'" value="'+(it.value||"")+'" placeholder="0"></label></div>'+
+    '</div>'+
+    '<details><summary>Edit name &amp; place</summary>'+
+      '<label>Item name<input type="text" data-edit="name" value="'+esc(it.name)+'"></label>'+
+      '<div class="grid3">'+
+      '<div><label>Location<input type="text" data-edit="location" value="'+esc(it.location)+'"></label></div>'+
+      '<div><label>Box<input type="text" data-edit="box" value="'+esc(it.box)+'"></label></div>'+
+      '<div><label>Shelf<input type="text" data-edit="shelf" value="'+esc(it.shelf)+'"></label></div></div>'+
+      '<div style="height:8px"></div><button type="button" class="primary" data-action="save-edit" data-id="'+it.id+'">Save changes</button>'+
+    '</details>'+
+    '<div class="row" style="margin-top:8px">'+
+      '<button type="button" data-action="notes" data-kind="item" data-id="'+it.id+'">Notes ('+notesCount(it)+')</button>'+
+      '<button type="button" class="danger" data-action="delete-item" data-id="'+it.id+'">Delete</button>'+
+    '</div></div></article>';
+}
+function renderItems(){
+  renderFilterOptions();
+  var q=$("searchInput").value.trim(), field=$("groupBy").value, filter=$("filterBy").value;
+  var shown=state.items.filter(function(it){
+    return itemMatches(it,q)&&(!field||!filter||groupValue(it,field)===filter);
+  });
+  var kinds=state.items.length;
+  var qty=state.items.reduce(function(a,it){return a+(+it.qty||0)},0);
+  var value=state.items.reduce(function(a,it){return a+(+it.value||0)*(+it.qty||1)},0);
+  $("totals").innerHTML=
+    '<div class="t"><span class="n">'+kinds+'</span>kinds of items</div>'+
+    '<div class="t"><span class="n">'+qty+'</span>total quantity</div>'+
+    '<div class="t"><span class="n">'+money(value)+'</span>estimated value</div>'+
+    '<div class="t"><span class="n">'+state.scans.length+'</span>waiting scans</div>';
+  $("itemsEmpty").style.display=state.items.length?"none":"block";
+  $("noMatch").classList.toggle("hidden",!(state.items.length&&!shown.length));
+  var html="";
+  if(field){
+    var groups={};
+    shown.forEach(function(it){var v=groupValue(it,field);(groups[v]=groups[v]||[]).push(it)});
+    Object.keys(groups).sort().forEach(function(v){
+      var g=groups[v], gq=g.reduce(function(a,it){return a+(+it.qty||0)},0);
+      html+='<div class="group-head"><strong>'+esc(v)+'</strong><span class="muted">'+g.length+' kinds · '+gq+' total</span></div>';
+      html+=g.map(itemHtml).join("");
+    });
+  }else html=shown.map(itemHtml).join("");
+  $("itemsList").innerHTML=html;
+  renderBulk();
+}
+function renderBulk(){
+  var ids=Object.keys(selected).filter(function(id){return selected[id]&&state.items.some(function(it){return it.id===id})});
+  $("bulkBar").style.display=ids.length?"block":"none";
+  $("bulkCount").textContent=ids.length+" item"+(ids.length===1?"":"s")+" selected — move them together";
+}
+function renderAll(){renderMode();renderScans();renderItems()}
+</script>
+<script>
+/* ---------- camera ---------- */
+var stream=null, autoTimer=null, autoCount=0, lastHash=null, torchOn=false;
+function camMessage(html,kind){
+  $("camMsg").innerHTML=html?'<p class="notice '+(kind||"")+'">'+html+"</p>":"";
+}
+function openCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camMessage("This browser cannot open the camera here. Use “Choose a photo from my library instead” below — it works the same way.","error");
+    return Promise.resolve(false);
+  }
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})
+  .then(function(s){
+    stream=s;var v=$("camVideo");v.srcObject=s;
+    return v.play().then(function(){
+      $("camPlaceholder").style.display="none";
+      camMessage("");
+      var track=s.getVideoTracks()[0];
+      var caps=track.getCapabilities?track.getCapabilities():{};
+      var tb=$("torchBtn");
+      if(caps&&caps.torch){tb.disabled=false;tb.textContent="Flashlight: off"}
+      else{tb.disabled=true;tb.textContent="Flashlight (not on this phone)"}
+      return true;
+    });
+  }).catch(function(err){
+    camMessage("Camera was blocked or is unavailable ("+esc(err&&err.name||"error")+"). Allow camera access for this site in your browser settings, or use “Choose a photo from my library instead” below.","error");
+    return false;
+  });
+}
+$("openCamBtn").onclick=function(){openCamera()};
+$("torchBtn").onclick=function(){
+  if(!stream)return;
+  var track=stream.getVideoTracks()[0];torchOn=!torchOn;
+  track.applyConstraints({advanced:[{torch:torchOn}]}).then(function(){
+    $("torchBtn").textContent="Flashlight: "+(torchOn?"on":"off");
+  }).catch(function(){torchOn=false;camMessage("The flashlight could not be switched on this phone.","amber")});
+};
+function captureFrame(){
+  var v=$("camVideo");
+  if(!stream||!v.videoWidth)return null;
+  var scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+  var c=document.createElement("canvas");
+  c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.82);
+}
+function frameHash(dataUrl){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var c=document.createElement("canvas");c.width=16;c.height=12;
+      var ctx=c.getContext("2d");ctx.drawImage(img,0,0,16,12);
+      try{var d=ctx.getImageData(0,0,16,12).data,out=[];
+        for(var i=0;i<d.length;i+=4)out.push(Math.round((d[i]+d[i+1]+d[i+2])/3));
+        resolve(out);}catch(e){resolve(null)}
+    };
+    img.onerror=function(){resolve(null)};
+    img.src=dataUrl;
+  });
+}
+function hashDiff(a,b){
+  if(!a||!b||a.length!==b.length)return 999;
+  var s=0;for(var i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);
+  return s/a.length;
+}
+function flash(){
+  var f=$("camFlash");f.style.transition="none";f.style.opacity="0.85";
+  requestAnimationFrame(function(){f.style.transition="opacity .35s";f.style.opacity="0"});
+}
+function addScan(dataUrl){
+  var p=currentPlace();rememberPlace();
+  var sc={id:uid(),src:dataUrl,created:Date.now(),location:p.location,box:p.box,shelf:p.shelf,
+    status:"waiting",suggestions:[],error:"",notes:[]};
+  state.scans.unshift(sc);save();renderAll();
+  if(state.settings.mode==="gemini")identifyScan(sc.id);
+  else if(autoTimer){ if(autoCount%3===0) speak(autoCount+" photos saved, waiting to identify."); }
+  else speak("Saved. "+state.scans.length+" photo"+(state.scans.length===1?"":"s")+" waiting.");
+  return sc;
+}
+$("scanBtn").onclick=function(){
+  var shot=captureFrame();
+  if(!shot){
+    camMessage("Open the camera first, then tap “Scan this view”. Or choose a photo from your library below.","amber");
+    if(!stream)openCamera();
+    return;
+  }
+  flash();addScan(shot);
+  showToast(state.settings.mode==="gemini"?"Scan taken — identifying…":"Scan saved to Waiting scans.");
+};
+$("libraryInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  fileToDataUrl(f).then(function(url){addScan(url);showToast("Photo added to Waiting scans.")});
+};
+/* auto-scan */
+function setAutoBadge(){
+  var b=$("autoBadge");
+  b.style.display=autoTimer?"block":"none";
+  b.textContent="Auto-scan: "+autoCount+" taken";
+}
+function stopAuto(silent){
+  var wasRunning=!!autoTimer, taken=autoCount;
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null}
+  $("autoToggle").checked=false;
+  $("stopAutoBtn").classList.add("hidden");
+  $("muteBtn").classList.add("hidden");
+  setAutoBadge();
+  if(wasRunning&&!silent){
+    showToast("Auto-scan stopped. "+taken+" photo"+(taken===1?"":"s")+" taken this run.");
+    speak("Auto-scan stopped. "+taken+" photo"+(taken===1?"":"s")+" taken. Review them in Waiting scans.");
+  }
+}
+function autoTick(){
+  if(autoCount>=30){stopAuto();showToast("Auto-scan stopped at 30 photos. Review them below, then scan more if needed.");return}
+  var shot=captureFrame();if(!shot)return;
+  frameHash(shot).then(function(h){
+    if(lastHash&&hashDiff(h,lastHash)<6){
+      camMessage("Same view as the last photo, so it was skipped. Keep panning slowly.","");
+      return;
+    }
+    lastHash=h;autoCount++;flash();setAutoBadge();camMessage("");
+    addScan(shot);
+    if(autoCount>=30)autoTick();
+  });
+}
+function startAuto(){
+  if(autoTimer)return;
+  var start=function(ok){
+    if(!ok){$("autoToggle").checked=false;return}
+    autoCount=0;lastHash=null;
+    $("autoToggle").checked=true;
+    $("stopAutoBtn").classList.remove("hidden");
+    $("muteBtn").classList.remove("hidden");
+    updateMuteBtn();
+    autoTimer=setInterval(autoTick,3000);setAutoBadge();
+    camMessage("Auto-scan is on. Pan slowly and hold steady on each shelf for a moment. It snaps about every 3 seconds and skips views that look the same.","ok");
+    speak(state.settings.mode==="gemini"
+      ?"Auto-scan started. Pan slowly across the shelves. I will tell you what I see."
+      :"Auto-scan started. Pan slowly across the shelves. Photos will wait for Chattabox.");
+    autoTick();
+  };
+  if(stream&&$("camVideo").videoWidth)start(true);else openCamera().then(start);
+}
+$("autoToggle").onchange=function(e){
+  if(!e.target.checked){stopAuto();return}
+  startAuto();
+};
+$("heroAutoBtn").onclick=function(){
+  document.querySelector('[aria-labelledby="camH"]').scrollIntoView({behavior:"smooth"});
+  startAuto();
+};
+function updateMuteBtn(){$("muteBtn").textContent=state.settings.voice?"Mute voice":"Unmute voice"}
+$("muteBtn").onclick=function(){
+  state.settings.voice=!state.settings.voice;save();
+  $("voiceToggle").checked=state.settings.voice;
+  if(!state.settings.voice)stopSpeaking();
+  updateMuteBtn();
+  showToast(state.settings.voice?"Voice announcements on.":"Voice muted.");
+};
+$("stopAutoBtn").onclick=function(){stopAuto()};
+["scanLocation","scanBox","scanShelf"].forEach(function(id){
+  $(id).addEventListener("change",rememberPlace);
+});
+
+/* ---------- Gemini identification ---------- */
+var GEMINI_MODELS=["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-flash-latest"];
+function geminiCall(model,base64){
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+    body:JSON.stringify({
+      contents:[{parts:[
+        {text:"You are cataloguing storage. List every distinct physical item clearly visible in this photo. "+
+          "Reply with ONLY a JSON array like [{\"name\":\"cardboard box\",\"quantity\":2}]. "+
+          "Use short plain names, count duplicates as quantity, do not list walls, floors, shelves themselves, or anything you cannot clearly see. "+
+          "If nothing is clear, reply []."},
+        {inline_data:{mime_type:"image/jpeg",data:base64}}
+      ]}],
+      generationConfig:{temperature:0.1}
+    })
+  });
+}
+function parseSuggestions(text){
+  var m=String(text||"").match(/\[[\s\S]*\]/);
+  if(!m)return [];
+  try{
+    var arr=JSON.parse(m[0]);
+    return arr.filter(function(x){return x&&x.name}).map(function(x){
+      return {name:String(x.name).trim(),qty:Math.max(1,parseInt(x.quantity,10)||1)}});
+  }catch(e){return []}
+}
+function identifyScan(id){
+  var sc=state.scans.find(function(s){return s.id===id});if(!sc)return;
+  if(!geminiKey){
+    sc.status="error";
+    sc.error="No Gemini key saved yet. Add your key in “Gemini key settings” at the top, or switch to Chattabox mode and download the photo.";
+    save();renderAll();$("keyDetails").open=true;
+    speak("No Gemini key saved yet. The photo is waiting.");
+    return;
+  }
+  sc.status="identifying";sc.error="";save();renderAll();
+  var base64=sc.src.split(",")[1]||"";
+  var attempt=function(i){
+    return geminiCall(GEMINI_MODELS[i],base64).then(function(resp){
+      if(resp.status===404&&i<GEMINI_MODELS.length-1)return attempt(i+1);
+      return resp.json().catch(function(){return{}}).then(function(data){
+        if(!resp.ok){
+          var msg=(data.error&&data.error.message)||("Gemini returned error "+resp.status);
+          throw new Error(resp.status===400||resp.status===401||resp.status===403
+            ?"Gemini refused the key ("+resp.status+"). Check the key in Settings — the photo is kept waiting. Details: "+msg
+            :"Gemini could not identify this photo ("+resp.status+"). The photo is kept waiting. Details: "+msg);
+        }
+        var text="";
+        try{text=data.candidates[0].content.parts.map(function(p){return p.text||""}).join("")}catch(e){}
+        return parseSuggestions(text);
+      });
+    });
+  };
+  attempt(0).then(function(suggestions){
+    var cur=state.scans.find(function(s){return s.id===id});if(!cur)return;
+    cur.suggestions=suggestions;cur.status="suggested";cur.error="";save();renderAll();
+    if(suggestions.length){
+      var total=suggestions.reduce(function(a,s){return a+s.qty},0);
+      speak("Found "+total+": "+suggestions.map(function(s){return s.name}).join(", ")+".");
+    }else speak("Nothing clear there — hold steady a moment, or move closer.");
+  }).catch(function(err){
+    var cur=state.scans.find(function(s){return s.id===id});if(!cur)return;
+    cur.status="error";
+    cur.error=(err&&err.message)||"Identification failed — check your connection and try again.";
+    save();renderAll();
+    speak("Identification failed. The photo is safe and waiting.");
+  });
+}
+</script>
+<script>
+/* ---------- mode & key ---------- */
+function setMode(m){
+  state.settings.mode=m;save();renderMode();
+  if(m==="gemini"&&!geminiKey)$("keyDetails").open=true;
+}
+$("modeGemini").onchange=function(){setMode("gemini")};
+$("modeQueue").onchange=function(){setMode("queue")};
+$("saveKeyBtn").onclick=function(){
+  var v=$("keyInput").value.trim();
+  if(!v){showToast("Paste your Gemini key first.");return}
+  geminiKey=v;
+  try{localStorage.setItem("storageScannerGeminiKey",v)}catch(e){}
+  $("keyInput").value="";state.settings.mode="gemini";save();renderAll();
+  showToast("Key saved in this browser only.");
+};
+$("clearKeyBtn").onclick=function(){
+  askConfirm("Remove saved key?","The Gemini key will be removed from this browser. Your list and photos stay.","Remove key").then(function(yes){
+    if(!yes)return;geminiKey="";
+    try{localStorage.removeItem("storageScannerGeminiKey")}catch(e){}
+    renderMode();showToast("Key removed from this browser.");
+  });
+};
+$("voiceToggle").onchange=function(e){
+  state.settings.voice=e.target.checked;save();
+  updateMuteBtn();
+  if(e.target.checked)speak("Voice feedback on. I will tell you what each scan sees.");
+  else stopSpeaking();
+};
+
+/* ---------- dynamic actions ---------- */
+document.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-action]");if(!btn)return;
+  var action=btn.getAttribute("data-action"), id=btn.getAttribute("data-id");
+  if(action==="enlarge"){
+    var sc=state.scans.find(function(s){return s.id===btn.getAttribute("data-src")});
+    if(sc)showImage(sc.src,"Scan photo — "+placeText(sc));
+  }
+  else if(action==="enlarge-item"){
+    var it=state.items.find(function(x){return x.id===id});
+    if(it&&it.thumb)showImage(it.thumb,it.name);
+  }
+  else if(action==="identify")identifyScan(id);
+  else if(action==="download-scan"){
+    var s2=state.scans.find(function(s){return s.id===id});
+    if(s2)download("storage-scan-"+new Date(s2.created).toISOString().slice(0,19).replace(/[:T]/g,"-")+".jpg",s2.src);
+  }
+  else if(action==="delete-scan"){
+    askConfirm("Delete this scan?","The photo and its notes will be removed. Items already added to your list stay.","Delete scan").then(function(yes){
+      if(!yes)return;
+      state.scans=state.scans.filter(function(s){return s.id!==id});save();renderAll();
+      showToast("Scan deleted.");
+    });
+  }
+  else if(action==="add-suggestions"){
+    var scan=state.scans.find(function(s){return s.id===id});if(!scan)return;
+    var card=btn.closest("[data-scan]"), list=[];
+    card.querySelectorAll("[data-sugg-check]").forEach(function(cb){
+      if(!cb.checked)return;
+      var i=cb.getAttribute("data-sugg-check");
+      var name=card.querySelector('[data-sugg-name="'+i+'"]').value.trim();
+      var qty=Math.max(1,parseInt(card.querySelector('[data-sugg-qty="'+i+'"]').value,10)||1);
+      if(name)list.push({name:name,qty:qty,thumb:scan.src,
+        place:{location:scan.location,box:scan.box,shelf:scan.shelf},notes:scan.notes||[]});
+    });
+    if(!list.length){showToast("Tick at least one item to add.");return}
+    /* notes belong to the first added item only, to avoid copies */
+    list.forEach(function(x,i){if(i>0)x.notes=[]});
+    addItems(list).then(function(){
+      state.scans=state.scans.filter(function(s){return s.id!==id});
+      save();renderAll();
+      showToast(list.length+" item"+(list.length===1?"":"s")+" added to your storage list.");
+      speak("Added to your storage list.");
+    });
+  }
+  else if(action==="qty-plus"||action==="qty-minus"){
+    var item=state.items.find(function(x){return x.id===id});if(!item)return;
+    item.qty=Math.max(1,(+item.qty||1)+(action==="qty-plus"?1:-1));
+    save();renderItems();
+  }
+  else if(action==="save-edit"){
+    var it2=state.items.find(function(x){return x.id===id});if(!it2)return;
+    var box=btn.closest("[data-item]");
+    var name=box.querySelector('[data-edit="name"]').value.trim();
+    if(!name){showToast("The item needs a name.");return}
+    it2.name=name;
+    it2.location=box.querySelector('[data-edit="location"]').value.trim();
+    it2.box=box.querySelector('[data-edit="box"]').value.trim();
+    it2.shelf=box.querySelector('[data-edit="shelf"]').value.trim();
+    save();renderAll();showToast("Saved.");
+  }
+  else if(action==="delete-item"){
+    var idx=state.items.findIndex(function(x){return x.id===id});if(idx<0)return;
+    lastDeleted={item:state.items[idx],index:idx};
+    state.items.splice(idx,1);delete selected[id];save();renderAll();
+    showToast("Deleted “"+lastDeleted.item.name+"”.",function(){
+      state.items.splice(Math.min(lastDeleted.index,state.items.length),0,lastDeleted.item);
+      save();renderAll();showToast("Restored “"+lastDeleted.item.name+"”.");
+    });
+  }
+  else if(action==="notes")openNotes(btn.getAttribute("data-kind"),id);
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.hasAttribute("data-scan-field")){
+    var card=t.closest("[data-scan]");
+    var sc=state.scans.find(function(s){return s.id===card.getAttribute("data-scan")});
+    if(sc){sc[t.getAttribute("data-scan-field")]=t.value.trim();save();renderScans()}
+  }
+  else if(t.hasAttribute("data-item-tag")){
+    var it=state.items.find(function(x){return x.id===t.getAttribute("data-item-tag")});
+    if(it){it.tag=t.value;save();renderItems()}
+  }
+  else if(t.hasAttribute("data-item-value")){
+    var it2=state.items.find(function(x){return x.id===t.getAttribute("data-item-value")});
+    if(it2){it2.value=Math.max(0,parseFloat(t.value)||0);save();renderItems()}
+  }
+  else if(t.hasAttribute("data-select-item")){
+    selected[t.getAttribute("data-select-item")]=t.checked;renderBulk();
+  }
+});
+function showImage(src,title){
+  $("imageBig").src=src;$("imageTitle").textContent=title||"Photo";
+  $("imageBack").style.display="flex";
+}
+$("imageClose").onclick=function(){$("imageBack").style.display="none"};
+$("imageBack").addEventListener("click",function(e){if(e.target===this)this.style.display="none"});
+
+/* ---------- search / group / manual add ---------- */
+$("searchInput").addEventListener("input",renderItems);
+$("clearSearchBtn").onclick=function(){$("searchInput").value="";renderItems();$("searchInput").focus()};
+$("groupBy").onchange=function(){$("filterBy").value="";renderItems()};
+$("filterBy").onchange=renderItems;
+$("addItemBtn").onclick=function(){
+  var name=$("addName").value.trim();
+  if(!name){showToast("Give the item a name first.");$("addName").focus();return}
+  var place={location:$("addLocation").value.trim(),box:$("addBox").value.trim(),shelf:$("addShelf").value.trim()};
+  addItems([{name:name,qty:Math.max(1,parseInt($("addQty").value,10)||1),
+    value:Math.max(0,parseFloat($("addValue").value)||0),tag:$("addTag").value,place:place,thumb:""}])
+  .then(function(){
+    $("addName").value="";$("addQty").value="1";$("addValue").value="";
+    showToast("Added “"+name+"” to your storage list.");
+  });
+};
+$("readBtn").onclick=function(){
+  if(!("speechSynthesis" in window)){showToast("This browser cannot read aloud.");return}
+  if(!state.items.length){showToast("Your list is empty — nothing to read.");return}
+  stopSpeaking();
+  var wasVoice=state.settings.voice;state.settings.voice=true;
+  var lines=state.items.map(function(it){
+    return it.qty+" × "+it.name+", "+placeText(it)+", tag "+(it.tag||"Keep")+"."});
+  var u=new SpeechSynthesisUtterance("Your storage list. "+state.items.length+" kinds of items. "+lines.join(" "));
+  u.onend=function(){state.settings.voice=wasVoice};
+  speechSynthesis.speak(u);
+};
+$("stopReadBtn").onclick=stopSpeaking;
+
+/* ---------- bulk move ---------- */
+$("bulkClearBtn").onclick=function(){selected={};renderItems()};
+$("bulkApplyBtn").onclick=function(){
+  var ids=Object.keys(selected).filter(function(id){return selected[id]});
+  if(!ids.length)return;
+  var loc=$("bulkLocation").value.trim(),box=$("bulkBox").value.trim(),shelf=$("bulkShelf").value.trim();
+  if(!loc&&!box&&!shelf){showToast("Fill in at least one of Location, Box, or Shelf.");return}
+  var where=[loc,box,shelf].filter(Boolean).join(" · ");
+  askConfirm("Move "+ids.length+" item"+(ids.length===1?"":"s")+"?",
+    "Set "+where+" on all "+ids.length+" selected item"+(ids.length===1?"":"s")+"? Blank fields keep their current values.",
+    "Move "+ids.length+" items").then(function(yes){
+    if(!yes)return;
+    state.items.forEach(function(it){
+      if(!selected[it.id])return;
+      if(loc)it.location=loc;if(box)it.box=box;if(shelf)it.shelf=shelf;
+    });
+    selected={};$("bulkLocation").value="";$("bulkBox").value="";$("bulkShelf").value="";
+    save();renderAll();showToast("Moved "+ids.length+" item"+(ids.length===1?"":"s")+" to "+where+".");
+  });
+};
+
+/* ---------- labels ---------- */
+$("showLabelsBtn").onclick=function(){
+  var field=$("labelType").value;
+  if(!state.items.length){$("labelsArea").innerHTML='<p class="notice amber">Your list is empty — add items first, then make labels.</p>';return}
+  var groups={};
+  state.items.forEach(function(it){var v=groupValue(it,field);(groups[v]=groups[v]||[]).push(it)});
+  var title={box:"Box",shelf:"Shelf",location:"Location"}[field];
+  $("labelsArea").innerHTML=Object.keys(groups).sort().map(function(v){
+    var g=groups[v];
+    return '<div class="label-card"><h3>'+esc(title)+': '+esc(v)+'</h3>'+
+      '<div>'+g.length+' kinds · '+g.reduce(function(a,it){return a+(+it.qty||0)},0)+' items total</div><ul>'+
+      g.map(function(it){return '<li>'+esc(it.name)+' × '+it.qty+
+        (field!=="location"&&it.location?' — '+esc(it.location):"")+
+        (field!=="box"&&it.box?' — '+esc(it.box):"")+
+        (field!=="shelf"&&it.shelf?' — '+esc(it.shelf):"")+'</li>'}).join("")+
+      '</ul></div>';
+  }).join("")+'<p class="muted no-print">Screenshot a label, or use your browser’s Print / Share → Print to print these labels.</p>';
+  document.body.classList.add("labels-open");
+  $("labelsArea").scrollIntoView({behavior:"smooth"});
+};
+
+/* ---------- export / backup / import ---------- */
+function listAsText(){
+  if(!state.items.length)return "Your storage list is empty.";
+  return "Your storage list ("+state.items.length+" kinds)\n"+state.items.map(function(it){
+    return "- "+it.name+" × "+it.qty+" | "+placeText(it)+" | "+(it.tag||"Keep")+
+      (it.value?" | est. "+money(it.value):"");
+  }).join("\n");
+}
+$("csvBtn").onclick=function(){
+  var cell=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
+  var rows=[["Name","Quantity","Location","Box","Shelf","Status tag","Estimated value each","Notes"].join(",")];
+  state.items.forEach(function(it){
+    rows.push([it.name,it.qty,it.location,it.box,it.shelf,it.tag,it.value||"",
+      (it.notes||[]).map(function(n){return n.text||n.caption||""}).filter(Boolean).join(" / ")
+    ].map(cell).join(","));
+  });
+  downloadText("storage-list.csv",rows.join("\n"),"text/csv");
+  $("exportMsg").textContent="CSV downloaded — it opens in Excel, Numbers, or Google Sheets.";
+};
+$("copyBtn").onclick=function(){
+  var text=listAsText();
+  var done=function(){$("exportMsg").textContent="List copied — paste it into a message or note."};
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done()});
+  else{fallbackCopy(text);done()}
+};
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();
+}
+$("backupBtn").onclick=function(){
+  var backup={app:"storage-scanner-html",version:1,exported:new Date().toISOString(),
+    items:state.items,scans:state.scans,
+    settings:{mode:state.settings.mode,voice:state.settings.voice,
+      location:state.settings.location,box:state.settings.box,shelf:state.settings.shelf}};
+  downloadText("storage-scanner-backup.json",JSON.stringify(backup),"application/json");
+  $("exportMsg").textContent="Backup downloaded. Keep it somewhere safe — it holds your list, photos, and notes (not your Gemini key).";
+};
+$("importInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var data;
+    try{data=JSON.parse(r.result)}catch(err){showToast("That file is not a readable backup.");return}
+    if(!data||!Array.isArray(data.items)||!Array.isArray(data.scans)){
+      showToast("That file does not look like a Storage Scanner backup.");return}
+    askConfirm("Restore this backup?",
+      "It holds "+data.items.length+" kinds of items and "+data.scans.length+" waiting scans. Restoring replaces what is in this browser now. Your saved Gemini key is not touched.",
+      "Restore backup").then(function(yes){
+      if(!yes)return;
+      state.items=data.items;state.scans=data.scans;
+      if(data.settings)state.settings=Object.assign(state.settings,data.settings);
+      selected={};save();syncSettingsUi();renderAll();
+      showToast("Backup restored: "+data.items.length+" kinds of items.");
+    });
+  };
+  r.readAsText(f);
+};
+$("downloadWaitingBtn").onclick=function(){
+  if(!state.scans.length)return;
+  state.scans.forEach(function(sc,i){
+    setTimeout(function(){
+      download("storage-scan-"+(i+1)+"-"+new Date(sc.created).toISOString().slice(0,10)+".jpg",sc.src);
+    },i*450);
+  });
+  showToast("Downloading "+state.scans.length+" waiting photo"+(state.scans.length===1?"":"s")+" — send them to Chattabox in chat to identify.");
+};
+</script>
+<script>
+/* ---------- notes ---------- */
+var notesTarget=null, pendingPhotoNote="";
+function targetObject(){
+  if(!notesTarget)return null;
+  var pool=notesTarget.kind==="item"?state.items:state.scans;
+  return pool.find(function(x){return x.id===notesTarget.id})||null;
+}
+function openNotes(kind,id){
+  notesTarget={kind:kind,id:id};pendingPhotoNote="";
+  $("notePhotoPreview").innerHTML="";$("noteCaption").value="";
+  $("noteText").value="";$("voiceText").value="";$("dictateMsg").textContent="";
+  clearPenPad();renderNotes();
+  $("notesBack").style.display="flex";
+}
+function renderNotes(){
+  var o=targetObject();if(!o)return;
+  $("notesTitle").textContent="Notes — "+(notesTarget.kind==="item"?o.name:"scan, "+placeText(o));
+  var notes=o.notes||[];
+  $("notesList").innerHTML=notes.length?notes.map(function(n){
+    var inner="";
+    if(n.type==="photo"||n.type==="pen")
+      inner='<img src="'+n.src+'" data-note-img="'+n.id+'" alt="'+(n.type==="pen"?"Handwritten note":"Photo note")+'">';
+    var text=n.type==="text"?esc(n.text):esc(n.caption||(n.type==="pen"?"Handwritten note":"Photo note"));
+    return '<div class="note-row">'+inner+'<div style="flex:1;min-width:0"><div>'+text+'</div>'+
+      '<div class="meta">'+new Date(n.created).toLocaleString()+'</div>'+
+      '<div class="row" style="margin-top:6px">'+
+      (n.type==="photo"?'<button type="button" data-note-draw="'+n.id+'">Draw on photo</button>':"")+
+      '<button type="button" class="danger" data-note-delete="'+n.id+'">Delete note</button>'+
+      '</div></div></div>';
+  }).join(""):'<p class="muted">No notes yet. Add one below — type, voice, pen, or photo.</p>';
+}
+function addNote(note){
+  var o=targetObject();if(!o)return;
+  o.notes=o.notes||[];o.notes.push(Object.assign({id:uid(),created:Date.now()},note));
+  if(notesTarget.kind==="item"&&note.type==="photo"&&!o.thumb)o.thumb=note.src;
+  save();renderNotes();renderAll();
+  showToast("Note saved.");
+}
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b?"true":"false")});
+    document.querySelectorAll("[data-pane]").forEach(function(p){
+      p.classList.toggle("hidden",p.getAttribute("data-pane")!==b.getAttribute("data-tab"))});
+  };
+});
+$("notesClose").onclick=function(){$("notesBack").style.display="none";stopDictation()};
+$("saveTextNoteBtn").onclick=function(){
+  var v=$("noteText").value.trim();if(!v){showToast("Write the note first.");return}
+  addNote({type:"text",text:v});$("noteText").value="";
+};
+$("saveVoiceNoteBtn").onclick=function(){
+  var v=$("voiceText").value.trim();if(!v){showToast("Nothing to save yet — dictate or type above.");return}
+  addNote({type:"text",text:v});$("voiceText").value="";
+};
+$("notesList").addEventListener("click",function(e){
+  var img=e.target.closest("[data-note-img]");
+  if(img){var o=targetObject();var n=o&&(o.notes||[]).find(function(x){return x.id===img.getAttribute("data-note-img")});
+    if(n)showImage(n.src,n.caption||"Note");return}
+  var del=e.target.closest("[data-note-delete]");
+  if(del){
+    askConfirm("Delete this note?","This note will be removed. The item itself stays.","Delete note").then(function(yes){
+      if(!yes)return;var o2=targetObject();if(!o2)return;
+      o2.notes=(o2.notes||[]).filter(function(x){return x.id!==del.getAttribute("data-note-delete")});
+      save();renderNotes();renderAll();showToast("Note deleted.");
+    });return;
+  }
+  var draw=e.target.closest("[data-note-draw]");
+  if(draw)openDraw(draw.getAttribute("data-note-draw"));
+});
+/* dictation */
+var recognition=null;
+function stopDictation(){if(recognition){try{recognition.stop()}catch(e){}recognition=null;
+  $("dictateBtn").textContent="Start dictation"}}
+$("dictateBtn").onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $("dictateMsg").textContent="Voice dictation is not available in this browser. Type your note in the box below instead — or use the microphone key on your phone keyboard.";
+    return;
+  }
+  if(recognition){stopDictation();return}
+  recognition=new SR();recognition.lang="en-CA";recognition.interimResults=true;recognition.continuous=false;
+  var base=$("voiceText").value;
+  recognition.onresult=function(ev){
+    var txt="";
+    for(var i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;
+    $("voiceText").value=(base?base+" ":"")+txt;
+  };
+  recognition.onerror=function(ev){
+    $("dictateMsg").textContent="Dictation stopped ("+(ev.error||"error")+"). You can type in the box below, or tap Start dictation and try again.";
+    stopDictation();
+  };
+  recognition.onend=function(){stopDictation()};
+  try{recognition.start();$("dictateBtn").textContent="Stop dictation";
+    $("dictateMsg").textContent="Listening… speak now. Tap Stop when you are done.";}
+  catch(e){$("dictateMsg").textContent="Dictation could not start. Type your note below instead.";recognition=null}
+};
+/* pen pad */
+var penErasing=false, penDrawing=false, penLast=null, penDirty=false;
+function penCtx(){return $("penCanvas").getContext("2d")}
+function clearPenPad(){
+  var c=$("penCanvas"),ctx=penCtx();
+  ctx.save();ctx.globalCompositeOperation="source-over";
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);ctx.restore();
+  penDirty=false;
+}
+function setPenMode(erasing){
+  penErasing=erasing;
+  $("penDrawBtn").classList.toggle("primary",!erasing);
+  $("penEraseBtn").classList.toggle("primary",erasing);
+}
+$("penDrawBtn").onclick=function(){setPenMode(false)};
+$("penEraseBtn").onclick=function(){setPenMode(true)};
+$("penClearBtn").onclick=function(){
+  if(!penDirty){clearPenPad();return}
+  askConfirm("Clear the pad?","Everything drawn on the pad will be wiped.","Clear pad").then(function(yes){
+    if(yes)clearPenPad();
+  });
+};
+function canvasPoint(canvas,e){
+  var r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};
+}
+function wireStrokeCanvas(canvas,onStrokeStart){
+  var drawing=false,last=null;
+  canvas.addEventListener("pointerdown",function(e){
+    e.preventDefault();canvas.setPointerCapture(e.pointerId);
+    drawing=true;last=canvasPoint(canvas,e);
+    if(onStrokeStart)onStrokeStart();
+    strokeTo(canvas,last,last);
+  });
+  canvas.addEventListener("pointermove",function(e){
+    if(!drawing)return;e.preventDefault();
+    var p=canvasPoint(canvas,e);strokeTo(canvas,last,p);last=p;
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    canvas.addEventListener(ev,function(){drawing=false;last=null});
+  });
+  function strokeTo(cv,a,b){
+    var ctx=cv.getContext("2d");
+    ctx.lineCap="round";ctx.lineJoin="round";
+    if(cv.id==="penCanvas"){
+      if(penErasing){ctx.globalCompositeOperation="destination-out";ctx.strokeStyle="rgba(0,0,0,1)";ctx.lineWidth=34}
+      else{ctx.globalCompositeOperation="source-over";ctx.strokeStyle="#14201c";ctx.lineWidth=5}
+      penDirty=true;
+    }else{
+      ctx.globalCompositeOperation="source-over";
+      ctx.strokeStyle=drawColor;ctx.lineWidth=+$("drawWidth").value||7;
+    }
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.globalCompositeOperation="source-over";
+  }
+}
+wireStrokeCanvas($("penCanvas"));
+$("savePenNoteBtn").onclick=function(){
+  if(!penDirty){showToast("Draw or write on the pad first.");return}
+  /* flatten onto white so eraser holes do not show as black */
+  var src=$("penCanvas"),out=document.createElement("canvas");
+  out.width=src.width;out.height=src.height;
+  var ctx=out.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,out.width,out.height);
+  ctx.drawImage(src,0,0);
+  addNote({type:"pen",src:out.toDataURL("image/jpeg",0.85),caption:"Handwritten note"});
+  clearPenPad();
+};
+/* photo notes */
+$("notePhotoInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  fileToDataUrl(f).then(function(url){
+    pendingPhotoNote=url;
+    $("notePhotoPreview").innerHTML='<img src="'+url+'" alt="Photo note preview" style="width:100%;border-radius:14px;margin-top:12px">';
+  });
+};
+$("savePhotoNoteBtn").onclick=function(){
+  if(!pendingPhotoNote){showToast("Take or choose a photo first.");return}
+  addNote({type:"photo",src:pendingPhotoNote,caption:$("noteCaption").value.trim()});
+  pendingPhotoNote="";$("notePhotoPreview").innerHTML="";$("noteCaption").value="";
+};
+/* draw on photo */
+var drawColor="#e11d48", drawHistory=[], drawOriginal="", drawNoteId=null;
+wireStrokeCanvas($("drawCanvas"),function(){
+  drawHistory.push($("drawCanvas").toDataURL("image/png"));
+  if(drawHistory.length>25)drawHistory.shift();
+});
+function paintDrawCanvas(src){
+  var img=new Image();
+  img.onload=function(){
+    var c=$("drawCanvas");
+    var scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
+    c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  };
+  img.src=src;
+}
+function openDraw(noteId){
+  var o=targetObject();if(!o)return;
+  var n=(o.notes||[]).find(function(x){return x.id===noteId});if(!n)return;
+  drawNoteId=noteId;drawOriginal=n.src;drawHistory=[];
+  paintDrawCanvas(n.src);
+  $("drawBack").style.display="flex";
+}
+document.querySelectorAll(".swatch").forEach(function(b){
+  b.onclick=function(){
+    drawColor=b.getAttribute("data-color");
+    document.querySelectorAll(".swatch").forEach(function(x){x.classList.toggle("sel",x===b)});
+  };
+});
+$("drawUndoBtn").onclick=function(){
+  var prev=drawHistory.pop();
+  if(!prev){showToast("Nothing to undo.");return}
+  paintDrawCanvas(prev);
+};
+$("drawClearBtn").onclick=function(){
+  askConfirm("Clear the drawing?","Your marks will be wiped and the photo shown clean again. Saved notes are not touched.","Clear drawing").then(function(yes){
+    if(yes){drawHistory=[];paintDrawCanvas(drawOriginal)}
+  });
+};
+$("drawSaveBtn").onclick=function(){
+  var url=$("drawCanvas").toDataURL("image/jpeg",0.88);
+  var o=targetObject();
+  var orig=o&&(o.notes||[]).find(function(x){return x.id===drawNoteId});
+  addNote({type:"photo",src:url,caption:((orig&&orig.caption)||"Photo")+" (annotated)"});
+  $("drawBack").style.display="none";
+  showToast("Annotated copy saved — the original photo is kept too.");
+};
+$("drawCancelBtn").onclick=function(){$("drawBack").style.display="none"};
+
+/* ---------- init ---------- */
+function syncSettingsUi(){
+  $("scanLocation").value=state.settings.location||"";
+  $("scanBox").value=state.settings.box||"";
+  $("scanShelf").value=state.settings.shelf||"";
+  $("addLocation").value=state.settings.location||"";
+  $("addBox").value=state.settings.box||"";
+  $("addShelf").value=state.settings.shelf||"";
+  $("voiceToggle").checked=!!state.settings.voice;
+}
+loadState().then(function(){
+  syncSettingsUi();renderAll();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    camMessage("Camera is not available in this browser or on this connection. “Choose a photo from my library” below works the same way. (The camera needs an HTTPS page, like GitHub Pages or Cloudflare Pages.)","amber");
+});
+</script>
+</body>
+</html>
