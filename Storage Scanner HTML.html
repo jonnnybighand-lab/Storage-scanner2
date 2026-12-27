@@ -1,0 +1,2853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Storage Scanner</title>
+<style>
+:root{
+  --bg:#e9efec; --card:#ffffff; --card2:#f2f6f4; --ink:#14201c; --muted:#52665e;
+  --line:#c9d6d0; --accent:#0b6e5d; --accent-ink:#ffffff; --amber:#b45309; --amber-bg:#fef3c7;
+  --danger:#b42318; --danger-bg:#fee4e2; --ok-bg:#d3f8df; --radius:16px;
+  --shadow:0 2px 10px rgba(16,40,32,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1513; --card:#18211e; --card2:#1f2a26; --ink:#eef5f1; --muted:#a7bab1;
+    --line:#33443d; --accent:#2fbf9f; --accent-ink:#06231c; --amber:#fbbf24; --amber-bg:#3a2c07;
+    --danger:#fda29b; --danger-bg:#3d1712; --ok-bg:#0c3527; --shadow:0 2px 10px rgba(0,0,0,.4); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+main{max-width:860px;margin:0 auto;padding:18px 14px 110px}
+h1{font-size:30px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.02em}
+h2{font-size:23px;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:0 0 10px}
+.lede{color:var(--muted);font-size:18px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px 16px;margin:16px 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);cursor:pointer;font-weight:600}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+button.warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+button.danger{background:var(--danger-bg);color:var(--danger);border-color:transparent}
+button.big{font-size:19px;min-height:58px;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{
+  width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-weight:600;margin:10px 0 4px}
+label.check{display:flex;align-items:center;gap:12px;min-height:48px;margin:6px 0;cursor:pointer}
+input[type=checkbox]{width:26px;height:26px;flex:0 0 auto;accent-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr 1fr}}
+.muted{color:var(--muted)} .small{font-size:15px}
+.notice{border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card2);border:1px solid var(--line)}
+.notice.amber{background:var(--amber-bg);border-color:var(--amber)}
+.notice.error{background:var(--danger-bg);color:var(--danger);border-color:transparent}
+.notice.ok{background:var(--ok-bg)}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.mode-grid{grid-template-columns:1fr}}
+.mode-card{border:2px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;background:var(--card2)}
+.mode-card.selected{border-color:var(--accent);background:var(--ok-bg)}
+.mode-card h3{margin-bottom:4px}
+.mode-card input{width:24px;height:24px;accent-color:var(--accent);vertical-align:-4px;margin-right:8px}
+.cam-wrap{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;margin:12px 0}
+.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+  color:#d7e5de;text-align:center;padding:20px;background:linear-gradient(160deg,#17352c,#0a1713)}
+.cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.auto-badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.72);color:#fff;
+  padding:8px 14px;border-radius:999px;font-weight:700;display:none}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;
+  padding:8px 2px;border-top:1px solid var(--line)}
+.switch-row .txt{flex:1}
+.switch{position:relative;width:64px;height:38px;flex:0 0 auto;display:inline-block}
+.switch input{appearance:none;-webkit-appearance:none;width:64px;height:38px;margin:0;cursor:pointer;
+  border-radius:999px;background:var(--line);border:1px solid var(--line);position:relative;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:29px}
+.switch input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.switch .track{display:none}
+button.hero-auto{font-size:22px;min-height:72px;border-radius:18px;margin:14px 0 4px}
+.item,.scan{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child,.scan:first-child{border-top:none}
+.thumb{width:84px;height:84px;flex:0 0 auto;border-radius:14px;object-fit:cover;border:1px solid var(--line);
+  background:var(--card2);cursor:pointer;padding:0;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.placeholder{display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--muted)}
+.body-col{flex:1;min-width:0}
+.item-name{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--card2);
+  border:1px solid var(--line);font-size:14px;font-weight:700;margin:2px 4px 2px 0}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:44px;min-height:44px;padding:0;font-size:22px}
+.stepper .qty{min-width:36px;text-align:center;font-weight:800;font-size:19px}
+details{margin-top:10px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;padding:6px 2px}
+.sugg{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.sugg input[type=text]{flex:1}
+.sugg input[type=number]{width:84px;flex:0 0 auto}
+#bulkBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);
+  border-top:2px solid var(--accent);box-shadow:0 -4px 18px rgba(0,0,0,.18);
+  padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none}
+#bulkBar .inner{max-width:860px;margin:0 auto}
+#bulkBar .grid3{grid-template-columns:1fr 1fr 1fr;gap:8px}
+#bulkBar label{margin:4px 0 2px;font-size:15px}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:60;background:#14201c;color:#fff;border-radius:14px;padding:14px 16px;display:none;
+  align-items:center;gap:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:832px;margin:0 auto}
+#toast button{background:#fff;color:#14201c;border:none;min-height:44px}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:80;display:none;
+  align-items:flex-end;justify-content:center;padding:0}
+.modal{background:var(--card);color:var(--ink);width:100%;max-width:760px;max-height:92vh;overflow:auto;
+  border-radius:20px 20px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:700px){.modal-back{align-items:center;padding:20px}.modal{border-radius:20px}}
+.modal img.big-img{width:100%;border-radius:14px;display:block}
+canvas.pad{width:100%;height:300px;background:#fff;border:1px solid var(--line);border-radius:14px;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
+canvas.draw{width:100%;border-radius:14px;border:1px solid var(--line);touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block;background:#fff}
+.swatch{width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;border:3px solid var(--line);flex:0 0 auto}
+.swatch.sel{border-color:var(--ink);outline:2px solid var(--card)}
+.note-row{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
+.note-row img{width:96px;height:96px;object-fit:cover;border-radius:12px;cursor:pointer}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.label-card{border:3px solid var(--ink);border-radius:8px;padding:18px;margin:14px 0;background:#fff;color:#000;
+  page-break-inside:avoid;break-inside:avoid}
+.label-card h3{font-size:28px;margin:0 0 4px;overflow-wrap:anywhere}
+.label-card ul{margin:8px 0 0;padding-left:22px;font-size:18px}
+.label-main{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.label-text{flex:1 1 250px;min-width:0}
+.label-codes{display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:100%;flex:1 1 300px;min-width:min(300px,100%)}
+.qr-code{width:168px;height:168px;background:#fff;flex:0 0 auto}
+.qr-code svg,.barcode svg{display:block;width:100%;height:100%}
+.barcode{width:min(520px,100%);background:#fff}
+.barcode svg{height:72px}
+.qr-code,.barcode{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.code-id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+  word-break:break-all;color:#333;max-width:520px}
+.page-group-head{display:flex;gap:14px;align-items:center;margin:22px 0 4px;
+  padding-bottom:6px;border-bottom:2px solid #111;page-break-inside:avoid;break-inside:avoid}
+.page-group-head h3{flex:1;min-width:0;margin:0;padding:0;border:none}
+.page-group-head h3 .pcount{display:block;margin-top:2px}
+.page-qr{width:96px;flex:0 0 auto;text-align:center}
+.page-qr .qr-code{width:96px;height:96px}
+.page-qr .code-id{font-size:8.5px;line-height:1.25}
+.jump-highlight{outline:4px solid var(--amber)!important;outline-offset:2px;background:var(--amber-bg)!important}
+@media(prefers-reduced-motion:no-preference){
+  .jump-highlight{transition:background .3s,outline-color .3s}
+}
+.hidden{display:none!important}
+.file-label{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 16px;
+  border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer;text-align:center;margin:0}
+.file-label{flex-direction:column;gap:8px}
+.file-label input{width:100%;min-height:44px;font-size:16px}
+ol.steps li{margin-bottom:8px}
+/* ---- list views: sticky header, switcher, grouped/grid/compact/page ---- */
+.list-sticky{position:sticky;top:8px;z-index:30;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:10px 12px;margin:0 0 4px}
+.summary-line{font-weight:700;margin:0;font-size:16px}
+.summary-line .stags{color:var(--muted);font-weight:600}
+.view-switch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.view-switch button{padding:10px 4px;font-size:16px}
+.view-switch button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.view-hint{color:var(--muted);font-size:15px;margin:4px 0 8px}
+.group-toggle{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;margin:16px 0 4px;font-size:18px;scroll-margin-top:250px}
+.group-toggle .gname{flex:1;min-width:0;overflow-wrap:anywhere}
+.group-toggle .gcount{color:var(--muted);font-size:15px;font-weight:600;white-space:nowrap}
+.group-toggle .chev{font-size:20px;color:var(--muted)}
+.compact-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;
+  padding:10px 4px;min-height:52px;font-weight:400}
+.compact-row .cname{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-row .cplace{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%}
+.compact-row .cqty{font-weight:800;white-space:nowrap}
+@media(max-width:560px){.compact-row .cplace{display:none}}
+.az-index{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.az-index button{min-width:44px;min-height:44px;padding:6px 0;font-size:16px}
+.az-head{font-size:20px;font-weight:800;margin:18px 0 0;padding:4px 2px;
+  border-bottom:2px solid var(--accent);scroll-margin-top:250px}
+.grid-view{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+@media(max-width:560px){.grid-view{grid-template-columns:repeat(2,1fr)}}
+.grid-card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:10px;
+  background:var(--card2);border:1px solid var(--line);border-radius:14px;font-weight:400}
+.grid-card .gthumb{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);display:block}
+.grid-card .gthumb.placeholder{display:flex;align-items:center;justify-content:center;
+  font-size:44px;font-weight:800;color:var(--muted)}
+.grid-card .gname2{font-weight:700;line-height:1.25;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.grid-card .gmeta{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.page-sheet{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;
+  padding:28px 24px;margin-top:14px}
+.page-sheet h2{font-size:28px;margin:0 0 2px}
+.page-sheet .pdate{color:#555;margin:0 0 4px}
+.page-sheet .psum{font-weight:700;margin:0 0 8px}
+.page-sheet h3{font-size:20px;margin:22px 0 4px;padding-bottom:4px;border-bottom:2px solid #111}
+.page-sheet h3 .pcount{color:#555;font-size:15px;font-weight:600}
+.page-row{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid #ddd}
+.page-row .pname{flex:1;min-width:0;overflow-wrap:anywhere}
+.page-row .pplace{color:#555;font-size:14px}
+.page-row .pqty{font-weight:800;white-space:nowrap}
+.page-row .pval{white-space:nowrap;min-width:64px;text-align:right}
+.page-total{display:flex;justify-content:space-between;gap:12px;font-weight:800;
+  font-size:18px;margin-top:20px;padding-top:10px;border-top:2px solid #111}
+@media print{
+  body{background:#fff}
+  body.labels-open main>*{display:none!important}
+  body.labels-open #labelsSection{display:block!important;border:none;box-shadow:none}
+  body.labels-open #labelsSection .no-print{display:none!important}
+  body.page-open main>*{display:none!important}
+  body.page-open #pageSection{display:block!important;border:none;box-shadow:none;padding:0;margin:0}
+  body.page-open #pageSection .no-print{display:none!important}
+  body.page-open .page-sheet{border:none;border-radius:0;padding:0;margin:0}
+  #bulkBar,#toast{display:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Scan your storage</h1>
+  <p class="lede">Point the camera at a shelf or box, scan it, confirm what it found, and build a searchable list with photos — so you can find anything again.</p>
+
+  <button type="button" class="primary big hero-auto" id="heroAutoBtn">▶ Auto-scan — just pan and tilt</button>
+  <p class="muted" style="text-align:center">One tap opens the camera and snaps by itself while you pan slowly across the shelves. Voice tells you what it sees; a big Stop button ends it.</p>
+
+  <section class="card" aria-labelledby="modeH">
+    <h2 id="modeH">Who identifies your scans?</h2>
+    <div class="mode-grid">
+      <label class="mode-card" id="modeGeminiCard">
+        <h3><input type="radio" name="mode" id="modeGemini" value="gemini">Gemini AI key</h3>
+        <p class="small muted">Items are identified right away using your own Gemini key. The key is stored only in this browser — never in this file.</p>
+      </label>
+      <label class="mode-card" id="modeQueueCard">
+        <h3><input type="radio" name="mode" id="modeQueue" value="queue">Chattabox identifies it</h3>
+        <p class="small muted">No key needed. Photos wait safely in this browser — download them and send them to Chattabox in chat to identify.</p>
+      </label>
+    </div>
+    <details id="keyDetails">
+      <summary>Gemini key settings</summary>
+      <div class="notice amber"><strong>Keep your key private.</strong> Never put your Gemini key in the GitHub code. Type it here, on your phone only — it is saved in this browser, and it is never included in backups or exports.</div>
+      <label for="keyInput">Your Gemini API key</label>
+      <input type="password" id="keyInput" autocomplete="off" placeholder="Paste your key here">
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="primary" id="saveKeyBtn">Save key in this browser</button>
+        <button type="button" class="danger" id="clearKeyBtn">Remove saved key</button>
+      </div>
+      <p class="small muted" id="keyStatus" role="status"></p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="camH">
+    <h2 id="camH">Camera</h2>
+    <div class="grid3">
+      <div><label for="scanLocation">Location</label><input type="text" id="scanLocation" placeholder="e.g. Storage unit"></div>
+      <div><label for="scanBox">Box</label><input type="text" id="scanBox" placeholder="e.g. Box 3"></div>
+      <div><label for="scanShelf">Shelf</label><input type="text" id="scanShelf" placeholder="e.g. Top shelf"></div>
+    </div>
+    <p class="small muted">These are remembered and copied onto every scan and item, until you change them.</p>
+    <div class="cam-wrap">
+      <video id="camVideo" playsinline muted></video>
+      <div class="cam-placeholder" id="camPlaceholder">
+        <strong style="font-size:20px">Camera is off</strong>
+        <span>Tap “Open camera” below. On a phone, the back camera is used.</span>
+      </div>
+      <div class="cam-flash" id="camFlash"></div>
+      <div class="auto-badge" id="autoBadge">Auto-scan: 0 taken</div>
+    </div>
+    <div id="camMsg" role="status"></div>
+    <div class="row">
+      <button type="button" class="primary" id="openCamBtn">Open camera</button>
+      <button type="button" id="torchBtn" disabled>Flashlight</button>
+    </div>
+    <div style="height:10px"></div>
+    <button type="button" class="big" id="scanBtn">Manual snap — tap each time (Scan this view)</button>
+    <div class="switch-row">
+      <div class="txt"><strong>Auto-scan while I pan</strong><br>
+      <span class="small muted">Snaps by itself about every 3 seconds. Pan slowly and hold steady on each shelf for a moment. Stops after 30 photos.</span></div>
+      <span class="switch"><input type="checkbox" id="autoToggle" aria-label="Auto-scan while I pan"><span class="track"></span></span>
+    </div>
+    <div class="row">
+      <button type="button" class="warn big hidden" id="stopAutoBtn" style="flex:2">■ Stop auto-scan</button>
+      <button type="button" class="big hidden" id="muteBtn" style="flex:1">Mute voice</button>
+    </div>
+    <div class="switch-row">
+      <div class="txt"><strong>Tell me what it sees</strong><br>
+      <span class="small muted">On by default during auto-scan: announces the start, what each scan found, unclear views, and a stop summary. Mute any time.</span></div>
+      <span class="switch"><input type="checkbox" id="voiceToggle" aria-label="Tell me what it sees"><span class="track"></span></span>
+    </div>
+    <label class="file-label" for="libraryInput">Choose a photo from my library instead
+      <input type="file" id="libraryInput" aria-label="Choose a photo from my library" accept="image/*">
+    </label>
+    <p class="small muted">No camera, or camera blocked? Choosing a photo works the same way.</p>
+  </section>
+
+  <section class="card" aria-labelledby="waitingH">
+    <h2 id="waitingH">Waiting scans</h2>
+    <p class="muted" id="waitingIntro">Photos waiting to be identified or confirmed.</p>
+    <div class="row">
+      <button type="button" id="downloadWaitingBtn">Download waiting photos</button>
+    </div>
+    <div id="scansList"></div>
+    <p class="muted" id="scansEmpty">Nothing waiting. Scan a shelf above and it will appear here.</p>
+  </section>
+
+  <section class="card" aria-labelledby="listH">
+    <h2 id="listH">Your storage list</h2>
+    <div class="list-sticky">
+      <p class="summary-line" id="summaryLine" role="status"></p>
+      <label for="searchInput" style="margin:6px 0 4px">Search your list</label>
+      <div class="row">
+        <input type="search" id="searchInput" placeholder="Name, Location, Box, Shelf, or note…" style="flex:3">
+        <button type="button" id="clearSearchBtn" style="flex:1">Clear search</button>
+      </div>
+      <div class="view-switch" role="group" aria-label="How to view your list">
+        <button type="button" data-view="grouped" aria-pressed="true">Grouped</button>
+        <button type="button" data-view="grid" aria-pressed="false">Grid</button>
+        <button type="button" data-view="compact" aria-pressed="false">Compact</button>
+        <button type="button" data-view="cards" aria-pressed="false">Cards</button>
+      </div>
+    </div>
+    <p class="view-hint" id="viewHint"></p>
+    <div class="grid2">
+      <div><label for="sortBy">Sort by</label>
+        <select id="sortBy">
+          <option value="name">Name A–Z</option>
+          <option value="newest">Newest first</option>
+          <option value="place">Box, then Shelf</option>
+          <option value="qty">Quantity (most first)</option>
+          <option value="value">Value (highest first)</option>
+        </select></div>
+      <div><label for="groupBy">Group by</label>
+        <select id="groupBy">
+          <option value="box">Box</option><option value="shelf">Shelf</option>
+          <option value="location">Location</option><option value="tag">Status tag</option>
+        </select></div>
+    </div>
+    <div class="grid2">
+      <div><label for="filterBy">Show only</label>
+        <select id="filterBy"><option value="">Everything</option></select></div>
+      <div><label aria-hidden="true">&nbsp;</label>
+        <button type="button" id="viewPageBtn" style="width:100%">View as page</button></div>
+    </div>
+    <div style="height:10px"></div>
+    <button type="button" class="big scan-label-open">Scan a label (QR / barcode)</button>
+    <p class="small muted" style="margin-top:6px">Printed a box or item label? Scan its QR code or barcode to jump straight to that box or item. If this browser cannot scan with the camera, you can type the code instead.</p>
+    <button type="button" class="big" id="goExportBtn">Export / Import</button>
+    <p class="small muted" style="margin-top:6px">Copy the list into your notes app, share it, download a CSV or full backup, or import a backup, CSV, or pasted list.</p>
+    <div class="row" id="expandRow" style="margin-top:12px">
+      <button type="button" id="expandAllBtn">Expand all</button>
+      <button type="button" id="collapseAllBtn">Collapse all</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="readBtn">Read my list aloud</button>
+      <button type="button" id="stopReadBtn">Stop reading</button>
+    </div>
+    <details>
+      <summary>Add an item by hand</summary>
+      <label for="addName">Item name</label><input type="text" id="addName" placeholder="e.g. Winter tires">
+      <div class="grid2">
+        <div><label for="addQty">Quantity</label><input type="number" id="addQty" aria-label="Quantity" min="1" value="1"></div>
+        <div><label for="addValue">Estimated value ($) — optional</label><input type="number" id="addValue" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <div class="grid3">
+        <div><label for="addLocation">Location</label><input type="text" id="addLocation" aria-label="Location"></div>
+        <div><label for="addBox">Box</label><input type="text" id="addBox" aria-label="Box"></div>
+        <div><label for="addShelf">Shelf</label><input type="text" id="addShelf" aria-label="Shelf"></div>
+      </div>
+      <label for="addTag">Status tag</label>
+      <select id="addTag"><option>Keep</option><option>Sell</option><option>Donate</option><option>Throw out</option><option>Move</option></select>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="addItemBtn">Add item</button>
+    </details>
+    <div id="itemsList"></div>
+    <p class="muted" id="itemsEmpty">Your list is empty. Scan something above, or add an item by hand.</p>
+    <p class="notice hidden" id="noMatch">Nothing matches that search. Try a shorter word, or tap “Clear search”.</p>
+  </section>
+
+  <section class="card hidden" id="pageSection" aria-labelledby="pageH">
+    <h2 id="pageH" class="no-print">Your list as a page</h2>
+    <p class="muted no-print">The whole list laid out on one clean page, grouped the way you picked above. Each section heading has a <strong>QR code</strong> — scan it with your phone camera to read what is in that box, shelf, or location, or use “Scan a label” in this app to jump to it. To print it or save it as a PDF, use <strong>Share → Print</strong> on iPhone (or the browser menu → Print), then choose “Save as PDF” — only this page will print, not the rest of the app.</p>
+    <div class="row no-print">
+      <button type="button" class="primary" id="closePageBtn">Back to list</button>
+    </div>
+    <div id="pageArea"></div>
+  </section>
+
+  <section class="card" id="labelsSection" aria-labelledby="labelsH">
+    <h2 id="labelsH" class="no-print">Printable labels — QR &amp; barcode</h2>
+    <p class="muted no-print">Make a label for each box, shelf, or location — or one label per item — listing what is inside. Each label can carry a <strong>QR code</strong> (scan it with any phone camera to read the contents) and a <strong>barcode</strong> for a barcode scanner. Show the labels, then screenshot them or print from your browser to stick on the box. Later, “Scan a label” reads a printed label and jumps to that box or item in your list.</p>
+    <div class="no-print">
+      <label for="labelType">Label for each</label>
+      <select id="labelType"><option value="box">Box</option><option value="shelf">Shelf</option><option value="location">Location</option><option value="item">Single item (one label per item)</option></select>
+      <label class="check"><input type="checkbox" id="labelQrToggle" checked> Include QR code on labels</label>
+      <label class="check"><input type="checkbox" id="labelBarcodeToggle" checked> Include barcode on labels</label>
+      <div style="height:6px"></div>
+      <button type="button" class="primary big" id="showLabelsBtn">Show printable labels</button>
+      <div style="height:10px"></div>
+      <button type="button" class="big scan-label-open">Scan a label (QR / barcode)</button>
+    </div>
+    <div id="labelsArea"></div>
+  </section>
+
+  <section class="card" id="exportSection" aria-labelledby="exportH">
+    <h2 id="exportH">Export / Import</h2>
+    <p class="muted">Take your list to your notes app, a spreadsheet, or another platform — and bring a list back in. Nothing is changed on import until you preview it and choose.</p>
+
+    <h3>Export your whole list</h3>
+    <label for="exportGroup">Group exported text by</label>
+    <select id="exportGroup"><option value="box">Box</option><option value="shelf">Shelf</option><option value="location">Location</option></select>
+    <div style="height:10px"></div>
+    <button type="button" class="primary big" id="copyBtn">Copy plain text (paste into Notes)</button>
+    <div style="height:10px"></div>
+    <div class="grid2">
+      <button type="button" id="copyMarkdownBtn">Copy Markdown</button>
+      <button type="button" id="shareBtn">Share…</button>
+      <button type="button" id="csvBtn">Download CSV (spreadsheet)</button>
+      <button type="button" id="backupBtn">Download full backup (JSON)</button>
+    </div>
+    <p class="small muted">Plain text and Markdown are grouped by the choice above, ready to paste into a notes app. CSV opens in Excel, Numbers, or Google Sheets. Text, Markdown, and CSV do <strong>not</strong> include photos. The full backup <strong>does include your photos</strong>, notes, waiting scans, and settings — everything except your Gemini key, which is never exported.</p>
+
+    <h3 style="margin-top:20px">Export one box / shelf / location</h3>
+    <div class="grid2">
+      <div><label for="exportSectionType">Section type</label>
+        <select id="exportSectionType"><option value="box">Box</option><option value="shelf">Shelf</option><option value="location">Location</option></select></div>
+      <div><label for="exportSectionValue">Which one</label>
+        <select id="exportSectionValue"><option value="">(list is empty)</option></select></div>
+    </div>
+    <div style="height:10px"></div>
+    <div class="grid3">
+      <button type="button" id="copySectionBtn">Copy this section</button>
+      <button type="button" id="shareSectionBtn">Share this section</button>
+      <button type="button" id="csvSectionBtn">Download section CSV</button>
+    </div>
+
+    <h3 style="margin-top:20px">Import a list</h3>
+    <p class="muted">Import a <strong>full backup (JSON)</strong> from this app, or a <strong>CSV</strong> with columns like Name, Quantity, Location, Box, Shelf, Notes, Tag, and Value. You will see a preview first, then choose “Add to my list” or “Replace my list”. A bad file changes nothing.</p>
+    <label class="file-label" for="importInput">Choose a backup or CSV file to import
+      <input type="file" id="importInput" aria-label="Choose a backup or CSV file to import" accept="application/json,.json,text/csv,.csv">
+    </label>
+    <label for="pasteImport">Or paste a list — one item per line</label>
+    <textarea id="pasteImport" placeholder="Winter tires x4&#10;Cardboard boxes&#10;Lamp × 2"></textarea>
+    <p class="small muted">Optional quantity at the end of a line, like “x3” or “× 3”. Pasted items are given the Location / Box / Shelf currently filled in at the top of the Camera section (leave those blank if you do not want that).</p>
+    <button type="button" class="big" id="pastePreviewBtn">Preview pasted items</button>
+
+    <div class="notice hidden" id="importPreview" role="status">
+      <strong id="importPreviewTitle">Import preview</strong>
+      <p id="importPreviewText" style="margin-top:6px"></p>
+      <ul id="importPreviewList" class="small" style="margin:6px 0;padding-left:22px"></ul>
+      <p class="small muted">“Add to my list” keeps everything you have now. “Replace my list” asks first, then swaps your list for the imported one.</p>
+      <div class="row">
+        <button type="button" class="primary" id="importAddBtn">Add to my list</button>
+        <button type="button" class="warn" id="importReplaceBtn">Replace my list</button>
+        <button type="button" id="importCancelBtn">Cancel import</button>
+      </div>
+    </div>
+    <p class="small muted" id="exportMsg" role="status"></p>
+
+    <h3 style="margin-top:16px">Where is my list saved?</h3>
+    <p>Your list, photos, and notes are saved <strong>in this browser, on this phone</strong>. There is no account and no server. Clearing this browser's data can wipe the list, and a different browser or phone starts empty — so download a backup file regularly and keep it somewhere safe. Your Gemini key is also saved only in this browser and is never put into a backup.</p>
+  </section>
+
+  <section class="card" aria-labelledby="helpH">
+    <h2 id="helpH">Help — putting this on GitHub &amp; Cloudflare</h2>
+    <details>
+      <summary>How to use it</summary>
+      <ol class="steps">
+        <li>Choose who identifies scans: your Gemini key, or Chattabox (photos queue here to download and send in chat).</li>
+        <li>Fill in Location / Box / Shelf, open the camera, and tap “Scan this view” — or turn on Auto-scan and pan slowly, holding steady on each shelf.</li>
+        <li>Confirm the items it found. They join “Your storage list” with a thumbnail beside each name — tap a thumbnail to see the photo bigger.</li>
+        <li>View the list your way — <strong>Grouped</strong> (folded sections by Box, Shelf, Location, or tag), <strong>Grid</strong> (photos), <strong>Compact</strong> (one short line each, with A–Z jump buttons), or <strong>Cards</strong> (full detail). Search and sorting work in every view, and the app remembers the view you picked. “View as page” lays the whole list out on one clean page to print or save as a PDF.</li>
+        <li>Tag items Keep / Sell / Donate / Throw out / Move, and add notes by typing, voice, pen, or photo.</li>
+        <li>Print labels with a <strong>QR code and barcode</strong> for each box, shelf, location, or single item, and stick them on. “View as page” puts a QR code on each section heading too. Later, tap <strong>“Scan a label”</strong> and point the camera at a printed label to jump to that box or item — or type the code printed under the barcode if this browser cannot scan with the camera.</li>
+        <li>Use <strong>Export / Import</strong> to copy the list as plain text or Markdown into your notes app, share it, download a CSV for a spreadsheet, export just one box or shelf, or download a full backup (photos included). Import brings back a backup, a CSV, or a pasted list — always with a preview, and your choice to add to your list or replace it.</li>
+        <li>Download a backup file now and then. That file is your safety copy.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Put it on GitHub Pages</summary>
+      <ol class="steps">
+        <li>On github.com, make a new repository (for example <strong>storage-scanner</strong>).</li>
+        <li>Upload this file and name it <strong>index.html</strong> (“Add file” → “Upload files”).</li>
+        <li>In the repository, open <strong>Settings → Pages</strong>, choose “Deploy from a branch”, branch <strong>main</strong>, folder <strong>/ (root)</strong>, and save.</li>
+        <li>After a minute, GitHub shows your link. Open it on your phone — the camera works because the page is served over HTTPS.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Run it with Cloudflare Pages</summary>
+      <ol class="steps">
+        <li>In Cloudflare, open <strong>Workers &amp; Pages → Create → Pages → Connect to Git</strong> and pick your GitHub repository.</li>
+        <li>Leave the build command empty and the output folder as the root — this is one plain HTML file, there is nothing to build.</li>
+        <li>Deploy. Cloudflare gives you a <strong>pages.dev</strong> link over HTTPS, so the camera is allowed. Every time you update the file on GitHub, Cloudflare redeploys it.</li>
+      </ol>
+    </details>
+    <div class="notice amber"><strong>One warning:</strong> never put your Gemini key in the GitHub code — anyone could read it. The key goes in “Gemini key settings” at the top of this page, on your phone only.</div>
+  </section>
+</main>
+
+<div id="bulkBar" role="region" aria-label="Bulk move">
+  <div class="inner">
+    <strong id="bulkCount">0 selected</strong>
+    <div class="grid3">
+      <div><label for="bulkLocation">Location</label><input type="text" id="bulkLocation" aria-label="Bulk move Location"></div>
+      <div><label for="bulkBox">Box</label><input type="text" id="bulkBox" aria-label="Bulk move Box"></div>
+      <div><label for="bulkShelf">Shelf</label><input type="text" id="bulkShelf" aria-label="Bulk move Shelf"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="primary" id="bulkApplyBtn">Move selected here</button>
+      <button type="button" id="bulkClearBtn">Clear selection</button>
+    </div>
+    <p class="small muted">Leave a field blank to keep what each item already has.</p>
+  </div>
+</div>
+
+<div id="toast" role="status"><span id="toastText" style="flex:1"></span><button type="button" id="toastBtn" class="hidden">Undo</button></div>
+
+<div class="modal-back" id="confirmBack">
+  <div class="modal" role="alertdialog" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMsg"></p>
+    <div class="row">
+      <button type="button" class="primary" id="confirmYes">Yes</button>
+      <button type="button" id="confirmNo">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="imageBack">
+  <div class="modal">
+    <h2 id="imageTitle">Photo</h2>
+    <img class="big-img" id="imageBig" alt="Enlarged scan photo">
+    <div style="height:12px"></div>
+    <button type="button" class="primary big" id="imageClose">Close</button>
+  </div>
+</div>
+
+<div class="modal-back" id="itemBack">
+  <div class="modal">
+    <h2 id="itemTitle">Item</h2>
+    <div id="itemDetailBody"></div>
+    <div style="height:14px"></div>
+    <button type="button" class="primary big" id="itemClose">Done</button>
+  </div>
+</div>
+
+<div class="modal-back" id="notesBack">
+  <div class="modal">
+    <h2 id="notesTitle">Notes</h2>
+    <div id="notesList"></div>
+    <div class="tabs" role="tablist" aria-label="Add a note">
+      <button type="button" data-tab="type" aria-selected="true">Type</button>
+      <button type="button" data-tab="voice" aria-selected="false">Voice</button>
+      <button type="button" data-tab="pen" aria-selected="false">Pen</button>
+      <button type="button" data-tab="photo" aria-selected="false">Photo</button>
+    </div>
+    <div data-pane="type">
+      <label for="noteText">Typed note</label>
+      <textarea id="noteText" placeholder="Write a note…"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="saveTextNoteBtn">Save typed note</button>
+    </div>
+    <div data-pane="voice" class="hidden">
+      <p class="muted">Tap the button and speak. Your words appear below — fix anything before saving.</p>
+      <button type="button" class="primary big" id="dictateBtn">Start dictation</button>
+      <p class="small muted" id="dictateMsg" role="status"></p>
+      <label for="voiceText">What you said (editable)</label>
+      <textarea id="voiceText" placeholder="Your spoken note will appear here…"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="saveVoiceNoteBtn">Save voice note</button>
+    </div>
+    <div data-pane="pen" class="hidden">
+      <p class="muted">Write or draw with your finger or pencil.</p>
+      <canvas class="pad" id="penCanvas" width="900" height="450" aria-label="Handwriting pad"></canvas>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="penDrawBtn" class="primary">Pen</button>
+        <button type="button" id="penEraseBtn">Eraser</button>
+        <button type="button" id="penClearBtn" class="warn">Clear pad</button>
+      </div>
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="savePenNoteBtn">Save pen note</button>
+    </div>
+    <div data-pane="photo" class="hidden">
+      <label class="file-label" for="notePhotoInput">Take or choose a photo
+        <input type="file" id="notePhotoInput" aria-label="Take or choose a photo note" accept="image/*">
+      </label>
+      <div id="notePhotoPreview"></div>
+      <label for="noteCaption">Caption (optional)</label>
+      <input type="text" id="noteCaption" placeholder="e.g. Scratch on the left side">
+      <div style="height:10px"></div>
+      <button type="button" class="primary big" id="savePhotoNoteBtn">Save photo note</button>
+      <p class="small muted">After saving, use “Draw on photo” beside it to circle or mark things. The original is always kept.</p>
+    </div>
+    <div style="height:14px"></div>
+    <button type="button" class="big" id="notesClose">Done</button>
+  </div>
+</div>
+
+<div class="modal-back" id="drawBack">
+  <div class="modal">
+    <h2>Draw on photo</h2>
+    <canvas class="draw" id="drawCanvas" aria-label="Draw on this photo"></canvas>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button type="button" class="swatch sel" data-color="#e11d48" style="background:#e11d48" aria-label="Red pen"></button>
+      <button type="button" class="swatch" data-color="#f59e0b" style="background:#f59e0b" aria-label="Orange pen"></button>
+      <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="Blue pen"></button>
+      <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a" aria-label="Green pen"></button>
+      <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White pen"></button>
+    </div>
+    <label for="drawWidth">Line thickness</label>
+    <input type="range" id="drawWidth" min="2" max="24" value="7" style="width:100%;min-height:44px">
+    <div class="row">
+      <button type="button" id="drawUndoBtn">Undo stroke</button>
+      <button type="button" id="drawClearBtn" class="warn">Clear drawing</button>
+    </div>
+    <div style="height:10px"></div>
+    <button type="button" class="primary big" id="drawSaveBtn">Save annotated copy</button>
+    <div style="height:10px"></div>
+    <button type="button" class="big" id="drawCancelBtn">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-back" id="labelScanBack">
+  <div class="modal" role="dialog" aria-labelledby="labelScanTitle">
+    <h2 id="labelScanTitle">Scan a label</h2>
+    <p class="muted">Point the camera at the QR code or barcode on a printed box, shelf, location, or item label. The app jumps straight to that section or item in your list.</p>
+    <div class="cam-wrap">
+      <video id="labelVideo" playsinline muted></video>
+      <div class="cam-placeholder" id="labelCamPlaceholder">
+        <strong style="font-size:20px">Label camera is off</strong>
+        <span id="labelCamPlaceholderText">Opening the camera…</span>
+      </div>
+    </div>
+    <p class="notice hidden" id="labelScanMsg" role="status"></p>
+    <label class="file-label" for="labelPhotoInput">Choose a photo of a label instead
+      <input type="file" id="labelPhotoInput" aria-label="Choose a photo of a label" accept="image/*">
+    </label>
+    <label for="labelManual">Or type the code, box, shelf, location, or item name</label>
+    <input type="text" id="labelManual" placeholder="e.g. Box 3 — or STORAGE-SCANNER:BOX:Box 3" autocomplete="off">
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="primary" id="labelJumpBtn">Jump to it</button>
+      <button type="button" id="labelScanClose">Close</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function money(n){return "$"+(Math.round((+n||0)*100)/100).toFixed(2).replace(/\.00$/,"")}
+var TAGS=["Keep","Sell","Donate","Throw out","Move"];
+/* A restored backup is a file from outside the page: only trust the shapes
+   this app itself writes (plain ids, numbers, data:image URLs). */
+function safeId(v){return (typeof v==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(v))?v:uid()}
+function safeImg(v){
+  return (typeof v==="string"&&/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v))?v:"";
+}
+function safeStr(v){return typeof v==="string"?v:""}
+function safeNotes(notes){
+  if(!Array.isArray(notes))return [];
+  return notes.filter(function(n){return n&&typeof n==="object"}).map(function(n){
+    return {id:safeId(n.id),created:+n.created||Date.now(),
+      type:["text","photo","pen"].indexOf(n.type)>-1?n.type:"text",
+      text:safeStr(n.text),caption:safeStr(n.caption),src:safeImg(n.src)};
+  });
+}
+function sanitizeItems(items){
+  return (Array.isArray(items)?items:[]).filter(function(it){return it&&typeof it==="object"})
+  .map(function(it){
+    return {id:safeId(it.id),name:safeStr(it.name)||"Unnamed item",
+      qty:Math.max(1,parseInt(it.qty,10)||1),
+      location:safeStr(it.location),box:safeStr(it.box),shelf:safeStr(it.shelf),
+      tag:TAGS.indexOf(it.tag)>-1?it.tag:"Keep",
+      value:Math.max(0,parseFloat(it.value)||0),thumb:safeImg(it.thumb),
+      notes:safeNotes(it.notes),created:+it.created||0};
+  });
+}
+function sanitizeScans(scans){
+  return (Array.isArray(scans)?scans:[]).filter(function(sc){return sc&&typeof sc==="object"&&safeImg(sc.src)})
+  .map(function(sc){
+    return {id:safeId(sc.id),src:safeImg(sc.src),created:+sc.created||Date.now(),
+      location:safeStr(sc.location),box:safeStr(sc.box),shelf:safeStr(sc.shelf),
+      status:["waiting","identifying","suggested","error"].indexOf(sc.status)>-1?sc.status:"waiting",
+      suggestions:(Array.isArray(sc.suggestions)?sc.suggestions:[])
+        .filter(function(x){return x&&x.name})
+        .map(function(x){return {name:String(x.name),qty:Math.max(1,parseInt(x.qty,10)||1)}}),
+      error:safeStr(sc.error),notes:safeNotes(sc.notes)};
+  });
+}
+var DEFAULT_SETTINGS={mode:"queue",voice:true,location:"",box:"",shelf:"",
+  view:"grouped",sort:"name",groupField:"box",collapsed:{},labelQr:true,labelBarcode:true};
+var state={items:[],scans:[],settings:Object.assign({},DEFAULT_SETTINGS,{collapsed:{}})};
+var geminiKey="";
+try{geminiKey=localStorage.getItem("storageScannerGeminiKey")||""}catch(e){}
+var selected={}; /* itemId -> true */
+var lastDeleted=null, toastTimer=null;
+
+/* ---------- persistence: IndexedDB, localStorage fallback ---------- */
+var dbPromise=null;
+function openDb(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise(function(resolve,reject){
+    if(!window.indexedDB){reject(new Error("no idb"));return}
+    var req=indexedDB.open("storage-scanner-html",1);
+    req.onupgradeneeded=function(){req.result.createObjectStore("kv")};
+    req.onsuccess=function(){resolve(req.result)};
+    req.onerror=function(){reject(req.error)};
+  });
+  return dbPromise;
+}
+function idbGet(key){return openDb().then(function(db){return new Promise(function(res,rej){
+  var r=db.transaction("kv","readonly").objectStore("kv").get(key);
+  r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};})})}
+function idbSet(key,val){return openDb().then(function(db){return new Promise(function(res,rej){
+  var r=db.transaction("kv","readwrite").objectStore("kv").put(val,key);
+  r.onsuccess=function(){res()};r.onerror=function(){rej(r.error)};})})}
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    var payload=JSON.stringify(state);
+    idbSet("state",payload).catch(function(){
+      try{localStorage.setItem("storageScannerState",payload)}
+      catch(e){showToast("Could not save — browser storage may be full. Download a backup now.")}
+    });
+  },150);
+}
+function loadState(){
+  return idbGet("state").catch(function(){return null}).then(function(raw){
+    if(!raw){try{raw=localStorage.getItem("storageScannerState")}catch(e){}}
+    if(raw){try{var p=JSON.parse(raw);
+      if(p&&Array.isArray(p.items)&&Array.isArray(p.scans)){state=p;
+        state.items=sanitizeItems(p.items);state.scans=sanitizeScans(p.scans);
+        state.settings=Object.assign({},DEFAULT_SETTINGS,p.settings||{});
+        if(!state.settings.collapsed||typeof state.settings.collapsed!=="object")state.settings.collapsed={};}
+    }catch(e){}}
+  });
+}
+
+/* ---------- toast + confirm ---------- */
+function showToast(msg,undoFn){
+  var t=$("toast");$("toastText").textContent=msg;t.style.display="flex";
+  var b=$("toastBtn");
+  if(undoFn){b.classList.remove("hidden");b.onclick=function(){hideToast();undoFn()}}
+  else b.classList.add("hidden");
+  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,undoFn?12000:4500);
+}
+function hideToast(){$("toast").style.display="none"}
+var confirmResolve=null;
+function askConfirm(title,msg,yesLabel,noLabel){
+  $("confirmTitle").textContent=title;$("confirmMsg").textContent=msg;
+  $("confirmYes").textContent=yesLabel||"Yes";$("confirmNo").textContent=noLabel||"Cancel";
+  $("confirmBack").style.display="flex";
+  return new Promise(function(res){confirmResolve=res});
+}
+function settleConfirm(v){$("confirmBack").style.display="none";if(confirmResolve){confirmResolve(v);confirmResolve=null}}
+$("confirmYes").onclick=function(){settleConfirm(true)};
+$("confirmNo").onclick=function(){settleConfirm(false)};
+
+/* ---------- speech ---------- */
+function speak(text){
+  if(!state.settings.voice||!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.rate=1;speechSynthesis.speak(u)}catch(e){}
+}
+function stopSpeaking(){try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- image helpers ---------- */
+function compressImage(src,maxDim,quality){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var scale=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+      var c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",quality||0.82));
+    };
+    img.onerror=function(){resolve(src)};
+    img.src=src;
+  });
+}
+function fileToDataUrl(file){
+  return new Promise(function(resolve,reject){
+    var r=new FileReader();
+    r.onload=function(){compressImage(r.result,1280,0.82).then(resolve)};
+    r.onerror=reject;r.readAsDataURL(file);
+  });
+}
+function download(name,href){
+  var a=document.createElement("a");a.href=href;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function downloadText(name,text,type){
+  var blob=new Blob([text],{type:type||"text/plain"});
+  var url=URL.createObjectURL(blob);download(name,url);
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+}
+
+/* ---------- places ---------- */
+function currentPlace(){
+  return {location:$("scanLocation").value.trim(),box:$("scanBox").value.trim(),shelf:$("scanShelf").value.trim()};
+}
+function rememberPlace(){
+  var p=currentPlace();
+  state.settings.location=p.location;state.settings.box=p.box;state.settings.shelf=p.shelf;save();
+}
+function placeText(o){
+  var bits=[];
+  if(o.location)bits.push(o.location);
+  if(o.box)bits.push(o.box);
+  if(o.shelf)bits.push(o.shelf);
+  return bits.length?bits.join(" · "):"No location set";
+}
+function normName(s){return String(s||"").trim().toLowerCase().replace(/\s+/g," ")}
+function findDuplicate(name,place){
+  return state.items.find(function(it){
+    return normName(it.name)===normName(name)&&
+      normName(it.location)===normName(place.location)&&
+      normName(it.box)===normName(place.box)&&
+      normName(it.shelf)===normName(place.shelf);
+  });
+}
+/* Add items, asking once about merging duplicates. list:[{name,qty,thumb,place,tag,value}] */
+function addItems(list){
+  var dupes=list.filter(function(x){return findDuplicate(x.name,x.place)});
+  var finish=function(merge){
+    list.forEach(function(x){
+      var d=merge?findDuplicate(x.name,x.place):null;
+      if(d){d.qty+=x.qty;if(!d.thumb&&x.thumb)d.thumb=x.thumb;}
+      else state.items.push({id:uid(),name:x.name,qty:x.qty,location:x.place.location,box:x.place.box,
+        shelf:x.place.shelf,tag:x.tag||"Keep",value:x.value||0,thumb:x.thumb||"",notes:x.notes||[],
+        created:Date.now()});
+      /* make sure a newly added item is not hidden inside a collapsed group */
+      ["box","shelf","location","tag"].forEach(function(f){
+        var probe={box:x.place.box,shelf:x.place.shelf,location:x.place.location,tag:x.tag||"Keep"};
+        delete state.settings.collapsed[f+":"+groupValue(probe,f)];
+      });
+    });
+    save();renderAll();
+  };
+  if(dupes.length){
+    var names=dupes.map(function(x){return x.name}).join(", ");
+    return askConfirm("Already on your list",
+      names+" — already listed in the same place. Add the quantity to the existing item, or list separately?",
+      "Merge quantities","List separately").then(function(merge){finish(merge);return merge});
+  }
+  finish(false);return Promise.resolve(false);
+}
+</script>
+<script>
+/* ---------- QR codes & barcodes (generated here, no outside service) ----------
+   QR: byte mode, error-correction level M, versions 1-10 (auto-sized).
+   Barcode: Code 128, subset B. Both render as inline SVG so they print
+   crisply at any size and work offline in this single file. */
+function utf8Bytes(str){
+  str=String(str==null?"":str);
+  if(typeof TextEncoder!=="undefined")return Array.prototype.slice.call(new TextEncoder().encode(str));
+  var encoded=unescape(encodeURIComponent(str)),out=[];
+  for(var i=0;i<encoded.length;i++)out.push(encoded.charCodeAt(i)&0xff);
+  return out;
+}
+var QR_EC_PER_BLOCK_M=[10,16,26,18,24,16,18,22,22,26];
+var QR_NUM_BLOCKS_M=[1,1,1,2,2,4,4,4,5,5];
+function qrTotalCodewords(ver){
+  var result=(16*ver+128)*ver+64;
+  if(ver>=2){
+    var numAlign=Math.floor(ver/7)+2;
+    result-=(25*numAlign-10)*numAlign-55;
+    if(ver>=7)result-=36;
+  }
+  return Math.floor(result/8);
+}
+function qrDataCodewords(ver){
+  return qrTotalCodewords(ver)-QR_EC_PER_BLOCK_M[ver-1]*QR_NUM_BLOCKS_M[ver-1];
+}
+var GF_EXP=[],GF_LOG=[];
+(function(){
+  var x=1;
+  for(var i=0;i<255;i++){GF_EXP[i]=x;GF_LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+  for(var j=255;j<512;j++)GF_EXP[j]=GF_EXP[j-255];
+})();
+function gfMul(a,b){return (a===0||b===0)?0:GF_EXP[GF_LOG[a]+GF_LOG[b]]}
+function rsDivisor(deg){
+  var result=[],i,j;
+  for(i=0;i<deg;i++)result.push(0);
+  result[deg-1]=1;
+  var root=1;
+  for(i=0;i<deg;i++){
+    for(j=0;j<result.length;j++){
+      result[j]=gfMul(result[j],root);
+      if(j+1<result.length)result[j]^=result[j+1];
+    }
+    root=gfMul(root,0x02);
+  }
+  return result;
+}
+function rsRemainder(data,divisor){
+  var result=divisor.map(function(){return 0});
+  data.forEach(function(b){
+    var factor=b^result.shift();
+    result.push(0);
+    divisor.forEach(function(coef,i){result[i]^=gfMul(coef,factor)});
+  });
+  return result;
+}
+function qrAlignmentPositions(ver,size){
+  if(ver===1)return [];
+  var num=Math.floor(ver/7)+2;
+  var step=Math.ceil((ver*4+4)/(num*2-2))*2;
+  var result=[6],pos=size-7;
+  for(var i=0;i<num-1;i++){result.splice(1,0,pos);pos-=step}
+  return result;
+}
+function qrEncode(text){
+  var bytes=utf8Bytes(text),ver=0,i;
+  for(i=1;i<=10;i++){
+    var capacityBits=qrDataCodewords(i)*8;
+    var usedBits=4+(i<=9?8:16)+bytes.length*8;
+    if(usedBits<=capacityBits){ver=i;break}
+  }
+  if(!ver)return null;
+  /* data bitstream */
+  var bits=[];
+  function pushBits(val,len){for(var k=len-1;k>=0;k--)bits.push((val>>>k)&1)}
+  pushBits(0x4,4);                       /* byte mode */
+  pushBits(bytes.length,ver<=9?8:16);
+  bytes.forEach(function(b){pushBits(b,8)});
+  var dataCapacity=qrDataCodewords(ver)*8;
+  pushBits(0,Math.min(4,dataCapacity-bits.length));
+  while(bits.length%8)bits.push(0);
+  for(var pad=0xec;bits.length<dataCapacity;pad^=0xec^0x11)pushBits(pad,8);
+  var data=[];
+  for(i=0;i<bits.length;i+=8){
+    var byte=0;for(var k=0;k<8;k++)byte=(byte<<1)|bits[i+k];
+    data.push(byte);
+  }
+  /* split into blocks, add error correction, interleave */
+  var numBlocks=QR_NUM_BLOCKS_M[ver-1],ecLen=QR_EC_PER_BLOCK_M[ver-1];
+  var total=qrTotalCodewords(ver);
+  var numShort=numBlocks-(total%numBlocks);
+  var shortDataLen=Math.floor(total/numBlocks)-ecLen;
+  var divisor=rsDivisor(ecLen),blocks=[],offset=0;
+  for(i=0;i<numBlocks;i++){
+    var len=shortDataLen+(i<numShort?0:1);
+    var block=data.slice(offset,offset+len);offset+=len;
+    blocks.push({data:block,ec:rsRemainder(block,divisor)});
+  }
+  var codewords=[];
+  var maxDataLen=shortDataLen+1;
+  for(i=0;i<maxDataLen;i++)blocks.forEach(function(b){if(i<b.data.length)codewords.push(b.data[i])});
+  for(i=0;i<ecLen;i++)blocks.forEach(function(b){codewords.push(b.ec[i])});
+  /* matrix */
+  var size=ver*4+17,modules=[],isFunction=[];
+  for(var y=0;y<size;y++){
+    modules.push([]);isFunction.push([]);
+    for(var x=0;x<size;x++){modules[y].push(null);isFunction[y].push(false)}
+  }
+  function setFunction(x,y,val){
+    if(x>=0&&x<size&&y>=0&&y<size){modules[y][x]=!!val;isFunction[y][x]=true}
+  }
+  function drawFormatBits(mask){
+    var dataBits=mask; /* EC level M indicator bits are 00 */
+    var rem=dataBits;
+    for(var i2=0;i2<10;i2++)rem=(rem<<1)^(((rem>>>9)&1)*0x537);
+    var formatBits=((dataBits<<10)|rem)^0x5412;
+    function bit(i3){return ((formatBits>>>i3)&1)!==0}
+    for(i2=0;i2<=5;i2++)setFunction(8,i2,bit(i2));
+    setFunction(8,7,bit(6));setFunction(8,8,bit(7));setFunction(7,8,bit(8));
+    for(i2=9;i2<15;i2++)setFunction(14-i2,8,bit(i2));
+    for(i2=0;i2<8;i2++)setFunction(size-1-i2,8,bit(i2));
+    for(i2=8;i2<15;i2++)setFunction(8,size-15+i2,bit(i2));
+    setFunction(8,size-8,true); /* dark module */
+  }
+  /* timing */
+  for(i=0;i<size;i++){setFunction(6,i,i%2===0);setFunction(i,6,i%2===0)}
+  /* finder patterns with separators */
+  [[3,3],[size-4,3],[3,size-4]].forEach(function(c){
+    for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
+      var dist=Math.max(Math.abs(dx),Math.abs(dy));
+      setFunction(c[0]+dx,c[1]+dy,dist!==2&&dist!==4);
+    }
+  });
+  /* alignment patterns */
+  var align=qrAlignmentPositions(ver,size);
+  align.forEach(function(ax){
+    align.forEach(function(ay){
+      var corner=(ax===align[0]&&ay===align[0])||
+        (ax===align[0]&&ay===align[align.length-1])||
+        (ax===align[align.length-1]&&ay===align[0]);
+      if(corner)return;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)
+        setFunction(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+    });
+  });
+  drawFormatBits(0); /* reserve format area */
+  if(ver>=7){
+    var vrem=ver;
+    for(i=0;i<12;i++)vrem=(vrem<<1)^(((vrem>>>11)&1)*0x1f25);
+    var versionBits=(ver<<12)|vrem;
+    for(i=0;i<18;i++){
+      var vbit=((versionBits>>>i)&1)!==0;
+      setFunction(size-11+(i%3),Math.floor(i/3),vbit);
+      setFunction(Math.floor(i/3),size-11+(i%3),vbit);
+    }
+  }
+  /* place data bits in the zigzag */
+  var bitIndex=0,totalBits=codewords.length*8;
+  for(var right=size-1;right>=1;right-=2){
+    if(right===6)right=5;
+    for(var vert=0;vert<size;vert++){
+      for(var j=0;j<2;j++){
+        var x2=right-j;
+        var upward=((right+1)&2)===0;
+        var y2=upward?size-1-vert:vert;
+        if(!isFunction[y2][x2]){
+          var bitVal=false;
+          if(bitIndex<totalBits)
+            bitVal=((codewords[bitIndex>>>3]>>>(7-(bitIndex&7)))&1)!==0;
+          modules[y2][x2]=bitVal;
+          bitIndex++;
+        }
+      }
+    }
+  }
+  function maskBit(mask,x3,y3){
+    switch(mask){
+      case 0:return (x3+y3)%2===0;
+      case 1:return y3%2===0;
+      case 2:return x3%3===0;
+      case 3:return (x3+y3)%3===0;
+      case 4:return (Math.floor(y3/2)+Math.floor(x3/3))%2===0;
+      case 5:return (x3*y3)%2+(x3*y3)%3===0;
+      case 6:return ((x3*y3)%2+(x3*y3)%3)%2===0;
+      default:return ((x3+y3)%2+(x3*y3)%3)%2===0;
+    }
+  }
+  function penalty(m){
+    var score=0,x3,y3;
+    function runScore(get,len){
+      var s=0,runColor=get(0),runLen=1;
+      for(var i3=1;i3<len;i3++){
+        if(get(i3)===runColor)runLen++;
+        else{if(runLen>=5)s+=runLen-2;runColor=get(i3);runLen=1}
+      }
+      if(runLen>=5)s+=runLen-2;
+      return s;
+    }
+    for(y3=0;y3<size;y3++)(function(yy){score+=runScore(function(xx){return m[yy][xx]},size)})(y3);
+    for(x3=0;x3<size;x3++)(function(xx){score+=runScore(function(yy){return m[yy][xx]},size)})(x3);
+    for(y3=0;y3<size-1;y3++)for(x3=0;x3<size-1;x3++)
+      if(m[y3][x3]===m[y3][x3+1]&&m[y3][x3]===m[y3+1][x3]&&m[y3][x3]===m[y3+1][x3+1])score+=3;
+    var dark=0;
+    for(y3=0;y3<size;y3++)for(x3=0;x3<size;x3++)if(m[y3][x3])dark++;
+    var totalModules=size*size;
+    var k=Math.floor((Math.abs(dark*20-totalModules*10)+totalModules-1)/totalModules)-1;
+    score+=k*10;
+    return score;
+  }
+  /* try every mask, keep the calmest-looking one */
+  var best=null;
+  for(var mask=0;mask<8;mask++){
+    var trial=modules.map(function(row){return row.slice()});
+    for(var ty=0;ty<size;ty++)for(var tx=0;tx<size;tx++)
+      if(!isFunction[ty][tx]&&maskBit(mask,tx,ty))trial[ty][tx]=!trial[ty][tx];
+    /* draw this mask's format bits into the trial */
+    var savedModules=modules;
+    modules=trial;drawFormatBits(mask);modules=savedModules;
+    var score=penalty(trial);
+    if(!best||score<best.score)best={mask:mask,score:score,modules:trial};
+  }
+  return {version:ver,size:size,mask:best.mask,modules:best.modules,isFunction:isFunction};
+}
+function qrSvg(text,label){
+  var qr=qrEncode(text);
+  if(!qr)return "";
+  var quiet=4,dim=qr.size+quiet*2,path="";
+  for(var y=0;y<qr.size;y++){
+    var x=0;
+    while(x<qr.size){
+      if(qr.modules[y][x]){
+        var start=x;
+        while(x<qr.size&&qr.modules[y][x])x++;
+        path+="M"+(start+quiet)+" "+(y+quiet)+"h"+(x-start)+"v1h-"+(x-start)+"z";
+      }else x++;
+    }
+  }
+  return '<svg viewBox="0 0 '+dim+" "+dim+'" role="img" aria-label="'+esc(label||"QR code")+
+    '" shape-rendering="crispEdges"><rect width="'+dim+'" height="'+dim+'" fill="#fff"/>'+
+    '<path d="'+path+'" fill="#000"/></svg>';
+}
+var CODE128_PATTERNS=("212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 "+
+"221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 "+
+"221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 "+
+"212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 "+
+"231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 "+
+"231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 "+
+"314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 "+
+"112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 "+
+"111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 "+
+"214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 "+
+"114131 311141 411131 211412 211214 211232 2331112").split(" ");
+function barcodeSafeText(text){
+  var s=String(text==null?"":text);
+  if(s.normalize)s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return s.replace(/[^\x20-\x7e]/g,"-");
+}
+function barcodeValues(text){
+  var s=barcodeSafeText(text),values=[104],checksum=104; /* start subset B */
+  for(var i=0;i<s.length;i++){
+    var v=s.charCodeAt(i)-32;
+    values.push(v);checksum+=(i+1)*v;
+  }
+  values.push(checksum%103);values.push(106); /* check digit, stop */
+  return values;
+}
+function barcodeSvg(text,label){
+  var values=barcodeValues(text),quiet=10,x=quiet,path="";
+  values.forEach(function(v){
+    var pattern=CODE128_PATTERNS[v];
+    for(var i=0;i<pattern.length;i++){
+      var w=+pattern.charAt(i);
+      if(i%2===0)path+="M"+x+" 0h"+w+"v64h-"+w+"z";
+      x+=w;
+    }
+  });
+  var width=x+quiet;
+  return '<svg viewBox="0 0 '+width+' 64" preserveAspectRatio="none" role="img" aria-label="'+
+    esc(label||"Barcode")+'" shape-rendering="crispEdges"><rect width="'+width+
+    '" height="64" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';
+}
+/* Stable label IDs. The QR code carries readable contents plus this ID line;
+   the barcode carries the ID itself. “Scan a label” parses either one. */
+function stableId(field,value){
+  var v=String(value==null?"":value);
+  if(v.length>110)v=v.slice(0,110);
+  return "STORAGE-SCANNER:"+String(field).toUpperCase()+":"+v;
+}
+function truncateText(s,max){
+  s=String(s==null?"":s);
+  return s.length>max?s.slice(0,max-1)+"…":s;
+}
+function groupQrText(field,value,items){
+  var id=stableId(field,value);
+  var qty=items.reduce(function(a,it){return a+(+it.qty||0)},0);
+  var head=truncateText(groupLabel(field,value),60)+"\n"+
+    items.length+" kind"+(items.length===1?"":"s")+" · "+qty+" total";
+  var lines=items.map(function(it){return "- "+truncateText(it.name,34)+" × "+it.qty});
+  var included=lines.length;
+  function build(){
+    var parts=[head];
+    for(var i=0;i<included;i++)parts.push(lines[i]);
+    if(included<lines.length)parts.push("…and "+(lines.length-included)+" more kind"+
+      (lines.length-included===1?"":"s")+" (see the app list)");
+    parts.push(id);
+    return parts.join("\n");
+  }
+  var text=build();
+  while(utf8Bytes(text).length>205&&included>0){included--;text=build()}
+  return text;
+}
+function itemQrText(it){
+  var lines=[truncateText(it.name,60),"Quantity × "+it.qty,placeText(it),
+    "Tag: "+(it.tag||"Keep")];
+  if(it.value)lines.push("Estimated value "+money(it.value)+" each");
+  lines.push(stableId("item",it.id));
+  var text=lines.join("\n");
+  while(utf8Bytes(text).length>205&&lines.length>2){lines.splice(1,1);text=lines.join("\n")}
+  return text;
+}
+function labelCodesHtml(qrText,id){
+  var showQr=state.settings.labelQr!==false,showBarcode=state.settings.labelBarcode!==false;
+  if(!showQr&&!showBarcode)return "";
+  var html='<div class="label-codes">';
+  if(showQr)html+='<div class="qr-code">'+qrSvg(qrText,"QR code for "+id)+"</div>";
+  if(showBarcode)html+='<div class="barcode">'+barcodeSvg(id,"Barcode "+id)+"</div>";
+  html+='<div class="code-id">'+esc(id)+"</div></div>";
+  return html;
+}
+</script>
+<script>
+/* ---------- rendering ---------- */
+function notesCount(o){return (o.notes||[]).length}
+function renderMode(){
+  var g=state.settings.mode==="gemini";
+  $("modeGemini").checked=g;$("modeQueue").checked=!g;
+  $("modeGeminiCard").classList.toggle("selected",g);
+  $("modeQueueCard").classList.toggle("selected",!g);
+  $("keyStatus").textContent=geminiKey?"A key is saved in this browser.":"No key saved yet.";
+  $("waitingIntro").textContent=g
+    ?"Photos waiting to be identified or confirmed. Tap “Identify with Gemini”, then confirm what it found."
+    :"Chattabox mode: photos wait here safely. Download them and send them to Chattabox in chat to identify, then add the items by hand — or switch to a Gemini key above.";
+}
+function renderScans(){
+  var wrap=$("scansList");
+  $("scansEmpty").style.display=state.scans.length?"none":"block";
+  $("downloadWaitingBtn").disabled=!state.scans.length;
+  wrap.innerHTML=state.scans.map(function(sc){
+    var when=new Date(sc.created).toLocaleString();
+    var status="";
+    if(sc.status==="identifying")status='<p class="notice">Identifying… hold on a moment.</p>';
+    else if(sc.status==="error")status='<p class="notice error">'+esc(sc.error||"Identification failed.")+' Your photo is safe here — try again, or download it for Chattabox.</p>';
+    else if(sc.status==="suggested"&&sc.suggestions&&sc.suggestions.length){
+      status='<h3>Found — confirm before adding</h3>'+sc.suggestions.map(function(s,i){
+        return '<div class="sugg"><label class="check" style="margin:0"><input type="checkbox" data-sugg-check="'+i+'" checked aria-label="Include '+esc(s.name)+'"></label>'+
+        '<input type="text" data-sugg-name="'+i+'" value="'+esc(s.name)+'" aria-label="Item name">'+
+        '<input type="number" data-sugg-qty="'+i+'" min="1" value="'+(s.qty||1)+'" aria-label="Quantity"></div>';
+      }).join("")+
+      '<div class="row" style="margin-top:10px"><button type="button" class="primary" data-action="add-suggestions" data-id="'+sc.id+'">Add selected to my list</button></div>';
+    }
+    else if(sc.status==="suggested")status='<p class="notice amber">Nothing clear in that view. Try holding steady, moving closer, or adding items by hand. The photo is kept here.</p>';
+    else status='<p class="muted small">Waiting to be identified.</p>';
+    return '<article class="scan" data-scan="'+sc.id+'">'+
+      '<button type="button" class="thumb" data-action="enlarge" data-src="'+sc.id+'" aria-label="See scan photo bigger"><img src="'+esc(sc.src)+'" alt="Scan photo"></button>'+
+      '<div class="body-col"><div class="item-name">Scan — '+esc(when)+'</div>'+
+      '<div class="meta">'+esc(placeText(sc))+'</div>'+status+
+      '<div class="grid3">'+
+        '<div><label>Location<input type="text" data-scan-field="location" value="'+esc(sc.location)+'"></label></div>'+
+        '<div><label>Box<input type="text" data-scan-field="box" value="'+esc(sc.box)+'"></label></div>'+
+        '<div><label>Shelf<input type="text" data-scan-field="shelf" value="'+esc(sc.shelf)+'"></label></div>'+
+      '</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button type="button" class="primary" data-action="identify" data-id="'+sc.id+'">Identify with Gemini</button>'+
+        '<button type="button" data-action="notes" data-kind="scan" data-id="'+sc.id+'">Notes ('+notesCount(sc)+')</button>'+
+        '<button type="button" data-action="download-scan" data-id="'+sc.id+'">Download photo</button>'+
+        '<button type="button" class="danger" data-action="delete-scan" data-id="'+sc.id+'">Delete scan</button>'+
+      '</div></div></article>';
+  }).join("");
+}
+function itemMatches(it,q){
+  if(!q)return true;
+  var hay=[it.name,it.location,it.box,it.shelf,it.tag].concat((it.notes||[]).map(function(n){return (n.text||"")+" "+(n.caption||"")})).join(" ").toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
+}
+function groupValue(it,field){
+  if(field==="tag")return it.tag||"Keep";
+  return (it[field]||"").trim()||"(not set)";
+}
+function renderFilterOptions(){
+  var field=state.settings.groupField||"box", sel=$("filterBy"), keep=sel.value;
+  var counts={};
+  state.items.forEach(function(it){var v=groupValue(it,field);counts[v]=(counts[v]||0)+1});
+  sel.innerHTML='<option value="">Everything</option>'+Object.keys(counts).sort().map(function(v){
+    return '<option value="'+esc(v)+'">'+esc(v)+' ('+counts[v]+')</option>'}).join("");
+  sel.value=counts[keep]?keep:"";
+}
+function byName(a,b){return String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})}
+function sortedItems(list){
+  var sort=state.settings.sort||"name";
+  var order={};state.items.forEach(function(it,i){order[it.id]=i});
+  return list.slice().sort(function(a,b){
+    if(sort==="newest"){
+      var ca=a.created||0,cb=b.created||0;
+      if(ca!==cb)return cb-ca;
+      return (order[b.id]||0)-(order[a.id]||0);
+    }
+    if(sort==="place"){
+      return String(a.box||"").localeCompare(String(b.box||""),undefined,{sensitivity:"base"})||
+        String(a.shelf||"").localeCompare(String(b.shelf||""),undefined,{sensitivity:"base"})||
+        String(a.location||"").localeCompare(String(b.location||""),undefined,{sensitivity:"base"})||
+        byName(a,b);
+    }
+    if(sort==="qty")return ((+b.qty||0)-(+a.qty||0))||byName(a,b);
+    if(sort==="value")return (((+b.value||0)*(+b.qty||1))-((+a.value||0)*(+a.qty||1)))||byName(a,b);
+    return byName(a,b);
+  });
+}
+function groupItems(list,field){
+  var groups={},order=[];
+  list.forEach(function(it){
+    var v=groupValue(it,field);
+    if(!groups[v]){groups[v]=[];order.push(v)}
+    groups[v].push(it);
+  });
+  order.sort(function(a,b){
+    if(a==="(not set)")return 1;
+    if(b==="(not set)")return -1;
+    if(field==="tag")return TAGS.indexOf(a)-TAGS.indexOf(b);
+    return a.localeCompare(b,undefined,{sensitivity:"base"});
+  });
+  return order.map(function(v){return {value:v,items:groups[v]}});
+}
+function groupLabel(field,value){
+  var title={box:"Box",shelf:"Shelf",location:"Location",tag:"Tag"}[field]||"Group";
+  if(value==="(not set)")return "No "+title.toLowerCase()+" set";
+  if(field==="tag")return value;
+  /* avoid "Box: Box 3" when the value already starts with the field name */
+  if(value.toLowerCase().indexOf(title.toLowerCase())===0)return value;
+  return title+": "+value;
+}
+function shownItems(){
+  var q=$("searchInput").value.trim(), field=state.settings.groupField||"box", filter=$("filterBy").value;
+  return sortedItems(state.items.filter(function(it){
+    return itemMatches(it,q)&&(!filter||groupValue(it,field)===filter);
+  }));
+}
+function compactRowHtml(it){
+  return '<button type="button" class="compact-row" data-action="open-item" data-id="'+it.id+'" '+
+    'aria-label="Open '+esc(it.name)+'">'+
+    '<span class="cname">'+esc(it.name)+'</span>'+
+    '<span class="cplace">'+esc(placeText(it))+'</span>'+
+    '<span class="pill">'+esc(it.tag||"Keep")+'</span>'+
+    '<span class="cqty">× '+it.qty+'</span></button>';
+}
+function gridCardHtml(it){
+  var thumb=it.thumb
+    ?'<img class="gthumb" src="'+esc(it.thumb)+'" alt="Photo of '+esc(it.name)+'">'
+    :'<span class="gthumb placeholder" aria-hidden="true">'+esc((it.name||"?").trim().charAt(0).toUpperCase()||"?")+'</span>';
+  return '<button type="button" class="grid-card" data-action="open-item" data-id="'+it.id+'" '+
+    'aria-label="Open '+esc(it.name)+'">'+thumb+
+    '<span class="gname2">'+esc(it.name)+'</span>'+
+    '<span class="gmeta">× '+it.qty+' · '+esc(placeText(it))+'</span>'+
+    '<span class="gmeta">'+esc(it.tag||"Keep")+(it.value?' · Est. '+money(it.value):"")+'</span></button>';
+}
+var VIEW_HINTS={
+  grouped:"Items folded into sections. Tap a section to open or close it; tap an item to see its details.",
+  grid:"Photos in a gallery. Tap any item to open it.",
+  compact:"One short line per item, so lots fit on the screen. Tap a line to open it.",
+  cards:"Full detail on every item — quantity, tag, value, editing, and notes."
+};
+function itemHtml(it){
+  var thumb=it.thumb
+    ?'<button type="button" class="thumb" data-action="enlarge-item" data-id="'+it.id+'" aria-label="See photo of '+esc(it.name)+' bigger"><img src="'+esc(it.thumb)+'" alt="Photo of '+esc(it.name)+'"></button>'
+    :'<div class="thumb placeholder" aria-hidden="true">'+esc((it.name||"?").trim().charAt(0).toUpperCase()||"?")+'</div>';
+  var tagOpts=TAGS.map(function(t){return '<option'+(t===it.tag?" selected":"")+'>'+t+'</option>'}).join("");
+  return '<article class="item" data-item="'+it.id+'">'+thumb+
+    '<div class="body-col">'+
+    '<div class="item-name">'+esc(it.name)+'</div>'+
+    '<div class="meta">'+esc(placeText(it))+'</div>'+
+    '<div><span class="pill">'+esc(it.tag||"Keep")+'</span>'+(it.value?'<span class="pill">Est. '+money(it.value)+'</span>':'')+'</div>'+
+    '<div class="row" style="margin-top:6px;align-items:center">'+
+      '<span class="stepper"><button type="button" data-action="qty-minus" data-id="'+it.id+'" aria-label="One less '+esc(it.name)+'">−</button>'+
+      '<span class="qty" aria-label="Quantity">'+it.qty+'</span>'+
+      '<button type="button" data-action="qty-plus" data-id="'+it.id+'" aria-label="One more '+esc(it.name)+'">+</button></span>'+
+      '<label class="check" style="flex:0 1 auto"><input type="checkbox" data-select-item="'+it.id+'"'+(selected[it.id]?" checked":"")+'> Select</label>'+
+    '</div>'+
+    '<div class="grid2">'+
+      '<div><label>Status tag<select data-item-tag="'+it.id+'">'+tagOpts+'</select></label></div>'+
+      '<div><label>Estimated value ($)<input type="number" min="0" step="0.01" data-item-value="'+it.id+'" value="'+(it.value||"")+'" placeholder="0"></label></div>'+
+    '</div>'+
+    '<details><summary>Edit name &amp; place</summary>'+
+      '<label>Item name<input type="text" data-edit="name" value="'+esc(it.name)+'"></label>'+
+      '<div class="grid3">'+
+      '<div><label>Location<input type="text" data-edit="location" value="'+esc(it.location)+'"></label></div>'+
+      '<div><label>Box<input type="text" data-edit="box" value="'+esc(it.box)+'"></label></div>'+
+      '<div><label>Shelf<input type="text" data-edit="shelf" value="'+esc(it.shelf)+'"></label></div></div>'+
+      '<div style="height:8px"></div><button type="button" class="primary" data-action="save-edit" data-id="'+it.id+'">Save changes</button>'+
+    '</details>'+
+    '<div class="row" style="margin-top:8px">'+
+      '<button type="button" data-action="notes" data-kind="item" data-id="'+it.id+'">Notes ('+notesCount(it)+')</button>'+
+      '<button type="button" data-action="item-label" data-id="'+it.id+'">Print label (QR / barcode)</button>'+
+      '<button type="button" class="danger" data-action="delete-item" data-id="'+it.id+'">Delete</button>'+
+    '</div></div></article>';
+}
+function renderItems(){
+  renderFilterOptions();
+  var view=state.settings.view||"grouped";
+  var field=state.settings.groupField||"box";
+  var shown=shownItems();
+  var filtering=shown.length!==state.items.length;
+  var qty=shown.reduce(function(a,it){return a+(+it.qty||0)},0);
+  var value=shown.reduce(function(a,it){return a+(+it.value||0)*(+it.qty||1)},0);
+  var tagCounts={};
+  shown.forEach(function(it){var t=it.tag||"Keep";tagCounts[t]=(tagCounts[t]||0)+1});
+  var tagText=TAGS.filter(function(t){return tagCounts[t]})
+    .map(function(t){return t+" "+tagCounts[t]}).join(" · ");
+  $("summaryLine").innerHTML=esc(
+    (filtering?"Showing "+shown.length+" of "+state.items.length+" kinds"
+      :state.items.length+" kind"+(state.items.length===1?"":"s")+" of items")+
+    " · "+qty+" total quantity · "+money(value)+" estimated value"+
+    (state.scans.length?" · "+state.scans.length+" waiting scan"+(state.scans.length===1?"":"s"):""))+
+    (tagText?' <span class="stags">· '+esc(tagText)+"</span>":"");
+  document.querySelectorAll(".view-switch button").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-view")===view?"true":"false");
+  });
+  $("viewHint").textContent=VIEW_HINTS[view]||"";
+  $("expandRow").style.display=view==="grouped"?"flex":"none";
+  $("itemsEmpty").style.display=state.items.length?"none":"block";
+  $("noMatch").classList.toggle("hidden",!(state.items.length&&!shown.length));
+  var html="";
+  if(shown.length){
+    if(view==="grid"){
+      html='<div class="grid-view">'+shown.map(gridCardHtml).join("")+"</div>";
+    }else if(view==="compact"){
+      if((state.settings.sort||"name")==="name"){
+        var letters={};
+        shown.forEach(function(it){
+          var ch=(it.name||"#").trim().charAt(0).toUpperCase();
+          if(!/[A-Z]/.test(ch))ch="#";
+          (letters[ch]=letters[ch]||[]).push(it);
+        });
+        var keys=Object.keys(letters).sort(function(a,b){
+          if(a==="#")return 1;if(b==="#")return -1;return a<b?-1:1});
+        if(keys.length>1){
+          html+='<nav class="az-index" aria-label="Jump to a letter">'+keys.map(function(k){
+            return '<button type="button" data-action="az-jump" data-letter="'+k+'" aria-label="Jump to '+k+'">'+k+"</button>";
+          }).join("")+"</nav>";
+        }
+        html+=keys.map(function(k){
+          return '<div class="az-head" id="az-'+(k==="#"?"other":k)+'">'+k+"</div>"+
+            letters[k].map(compactRowHtml).join("");
+        }).join("");
+      }else html=shown.map(compactRowHtml).join("");
+    }else if(view==="cards"){
+      html=shown.map(itemHtml).join("");
+    }else{ /* grouped */
+      html=groupItems(shown,field).map(function(g){
+        var key=field+":"+g.value;
+        var collapsed=!!state.settings.collapsed[key];
+        var gq=g.items.reduce(function(a,it){return a+(+it.qty||0)},0);
+        return '<button type="button" class="group-toggle" data-action="toggle-group" data-group-key="'+esc(key)+'" data-key="'+esc(key)+'" '+
+          'aria-expanded="'+(collapsed?"false":"true")+'">'+
+          '<span class="chev" aria-hidden="true">'+(collapsed?"▸":"▾")+"</span>"+
+          '<span class="gname">'+esc(groupLabel(field,g.value))+"</span>"+
+          '<span class="gcount">'+g.items.length+" kind"+(g.items.length===1?"":"s")+" · "+gq+" total</span></button>"+
+          (collapsed?"":g.items.map(compactRowHtml).join(""));
+      }).join("");
+    }
+  }
+  $("itemsList").innerHTML=html;
+  renderBulk();
+}
+function renderPage(){
+  var field=state.settings.groupField||"box";
+  var shown=shownItems();
+  var qty=shown.reduce(function(a,it){return a+(+it.qty||0)},0);
+  var value=shown.reduce(function(a,it){return a+(+it.value||0)*(+it.qty||1)},0);
+  var filtering=shown.length!==state.items.length;
+  var groups=groupItems(shown,field);
+  $("pageArea").innerHTML='<div class="page-sheet">'+
+    "<h2>Storage list</h2>"+
+    '<p class="pdate">'+esc(new Date().toLocaleDateString(undefined,
+      {weekday:"long",year:"numeric",month:"long",day:"numeric"}))+
+      " · grouped by "+esc({box:"Box",shelf:"Shelf",location:"Location",tag:"Status tag"}[field])+"</p>"+
+    '<p class="psum">'+(filtering?"Showing "+shown.length+" of "+state.items.length+" kinds":
+      shown.length+" kind"+(shown.length===1?"":"s")+" of items")+" · "+qty+" total quantity · "+money(value)+" estimated value</p>"+
+    (shown.length?groups.map(function(g){
+      var gq=g.items.reduce(function(a,it){return a+(+it.qty||0)},0);
+      var gid=stableId(field,g.value);
+      return '<div class="page-group-head"><h3>'+esc(groupLabel(field,g.value))+
+        ' <span class="pcount">'+g.items.length+" kind"+(g.items.length===1?"":"s")+" · "+gq+" total</span></h3>"+
+        '<div class="page-qr"><div class="qr-code">'+
+          qrSvg(groupQrText(field,g.value,g.items),"QR code for "+gid)+
+          '</div><div class="code-id">'+esc(gid).replace(/:/g,":<wbr>")+"</div></div></div>"+
+        g.items.map(function(it){
+          return '<div class="page-row"><span class="pname">'+esc(it.name)+
+            '<br><span class="pplace">'+esc(placeText(it))+" · "+esc(it.tag||"Keep")+"</span></span>"+
+            '<span class="pqty">× '+it.qty+"</span>"+
+            '<span class="pval">'+(it.value?money((+it.value)*(+it.qty||1)):"")+"</span></div>";
+        }).join("");
+    }).join(""):'<p>Nothing to show — the list is empty, or nothing matches the current search.</p>')+
+    '<div class="page-total"><span>Total</span><span>'+qty+" items · "+money(value)+"</span></div>"+
+    "</div>";
+}
+var detailItemId=null;
+function openItemDetail(id){
+  var it=state.items.find(function(x){return x.id===id});if(!it)return;
+  detailItemId=id;
+  $("itemTitle").textContent=it.name;
+  $("itemDetailBody").innerHTML=itemHtml(it);
+  $("itemBack").style.display="flex";
+}
+function refreshItemDetail(){
+  if(!detailItemId)return;
+  var it=state.items.find(function(x){return x.id===detailItemId});
+  if(!it){closeItemDetail();return}
+  $("itemTitle").textContent=it.name;
+  $("itemDetailBody").innerHTML=itemHtml(it);
+}
+function closeItemDetail(){detailItemId=null;$("itemBack").style.display="none"}
+function renderBulk(){
+  var ids=Object.keys(selected).filter(function(id){return selected[id]&&state.items.some(function(it){return it.id===id})});
+  $("bulkBar").style.display=ids.length?"block":"none";
+  $("bulkCount").textContent=ids.length+" item"+(ids.length===1?"":"s")+" selected — move them together";
+}
+function renderAll(){renderMode();renderScans();renderItems();renderExportSections()}
+</script>
+<script>
+/* ---------- camera ---------- */
+var stream=null, autoTimer=null, autoCount=0, lastHash=null, torchOn=false;
+function camMessage(html,kind){
+  $("camMsg").innerHTML=html?'<p class="notice '+(kind||"")+'">'+html+"</p>":"";
+}
+function openCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camMessage("This browser cannot open the camera here. Use “Choose a photo from my library instead” below — it works the same way.","error");
+    return Promise.resolve(false);
+  }
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})
+  .then(function(s){
+    stream=s;var v=$("camVideo");v.srcObject=s;
+    return v.play().then(function(){
+      $("camPlaceholder").style.display="none";
+      camMessage("");
+      var track=s.getVideoTracks()[0];
+      var caps=track.getCapabilities?track.getCapabilities():{};
+      var tb=$("torchBtn");
+      if(caps&&caps.torch){tb.disabled=false;tb.textContent="Flashlight: off"}
+      else{tb.disabled=true;tb.textContent="Flashlight (not on this phone)"}
+      return true;
+    });
+  }).catch(function(err){
+    camMessage("Camera was blocked or is unavailable ("+esc(err&&err.name||"error")+"). Allow camera access for this site in your browser settings, or use “Choose a photo from my library instead” below.","error");
+    return false;
+  });
+}
+$("openCamBtn").onclick=function(){openCamera()};
+$("torchBtn").onclick=function(){
+  if(!stream)return;
+  var track=stream.getVideoTracks()[0];torchOn=!torchOn;
+  track.applyConstraints({advanced:[{torch:torchOn}]}).then(function(){
+    $("torchBtn").textContent="Flashlight: "+(torchOn?"on":"off");
+  }).catch(function(){torchOn=false;camMessage("The flashlight could not be switched on this phone.","amber")});
+};
+function captureFrame(){
+  var v=$("camVideo");
+  if(!stream||!v.videoWidth)return null;
+  var scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+  var c=document.createElement("canvas");
+  c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.82);
+}
+function frameHash(dataUrl){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var c=document.createElement("canvas");c.width=16;c.height=12;
+      var ctx=c.getContext("2d");ctx.drawImage(img,0,0,16,12);
+      try{var d=ctx.getImageData(0,0,16,12).data,out=[];
+        for(var i=0;i<d.length;i+=4)out.push(Math.round((d[i]+d[i+1]+d[i+2])/3));
+        resolve(out);}catch(e){resolve(null)}
+    };
+    img.onerror=function(){resolve(null)};
+    img.src=dataUrl;
+  });
+}
+function hashDiff(a,b){
+  if(!a||!b||a.length!==b.length)return 999;
+  var s=0;for(var i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);
+  return s/a.length;
+}
+function flash(){
+  var f=$("camFlash");f.style.transition="none";f.style.opacity="0.85";
+  requestAnimationFrame(function(){f.style.transition="opacity .35s";f.style.opacity="0"});
+}
+function addScan(dataUrl){
+  var p=currentPlace();rememberPlace();
+  var sc={id:uid(),src:dataUrl,created:Date.now(),location:p.location,box:p.box,shelf:p.shelf,
+    status:"waiting",suggestions:[],error:"",notes:[]};
+  state.scans.unshift(sc);save();renderAll();
+  if(state.settings.mode==="gemini")identifyScan(sc.id);
+  else if(autoTimer){ if(autoCount%3===0) speak(autoCount+" photos saved, waiting to identify."); }
+  else speak("Saved. "+state.scans.length+" photo"+(state.scans.length===1?"":"s")+" waiting.");
+  return sc;
+}
+$("scanBtn").onclick=function(){
+  var shot=captureFrame();
+  if(!shot){
+    camMessage("Open the camera first, then tap “Scan this view”. Or choose a photo from your library below.","amber");
+    if(!stream)openCamera();
+    return;
+  }
+  flash();addScan(shot);
+  showToast(state.settings.mode==="gemini"?"Scan taken — identifying…":"Scan saved to Waiting scans.");
+};
+$("libraryInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  fileToDataUrl(f).then(function(url){addScan(url);showToast("Photo added to Waiting scans.")});
+};
+/* auto-scan */
+function setAutoBadge(){
+  var b=$("autoBadge");
+  b.style.display=autoTimer?"block":"none";
+  b.textContent="Auto-scan: "+autoCount+" taken";
+}
+function stopAuto(silent){
+  var wasRunning=!!autoTimer, taken=autoCount;
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null}
+  $("autoToggle").checked=false;
+  $("stopAutoBtn").classList.add("hidden");
+  $("muteBtn").classList.add("hidden");
+  setAutoBadge();
+  if(wasRunning&&!silent){
+    showToast("Auto-scan stopped. "+taken+" photo"+(taken===1?"":"s")+" taken this run.");
+    speak("Auto-scan stopped. "+taken+" photo"+(taken===1?"":"s")+" taken. Review them in Waiting scans.");
+  }
+}
+function autoTick(){
+  if(autoCount>=30){stopAuto();showToast("Auto-scan stopped at 30 photos. Review them below, then scan more if needed.");return}
+  var shot=captureFrame();if(!shot)return;
+  frameHash(shot).then(function(h){
+    if(lastHash&&hashDiff(h,lastHash)<6){
+      camMessage("Same view as the last photo, so it was skipped. Keep panning slowly.","");
+      return;
+    }
+    lastHash=h;autoCount++;flash();setAutoBadge();camMessage("");
+    addScan(shot);
+    if(autoCount>=30)autoTick();
+  });
+}
+function startAuto(){
+  if(autoTimer)return;
+  var start=function(ok){
+    if(!ok){$("autoToggle").checked=false;return}
+    autoCount=0;lastHash=null;
+    $("autoToggle").checked=true;
+    $("stopAutoBtn").classList.remove("hidden");
+    $("muteBtn").classList.remove("hidden");
+    updateMuteBtn();
+    autoTimer=setInterval(autoTick,3000);setAutoBadge();
+    camMessage("Auto-scan is on. Pan slowly and hold steady on each shelf for a moment. It snaps about every 3 seconds and skips views that look the same.","ok");
+    speak(state.settings.mode==="gemini"
+      ?"Auto-scan started. Pan slowly across the shelves. I will tell you what I see."
+      :"Auto-scan started. Pan slowly across the shelves. Photos will wait for Chattabox.");
+    autoTick();
+  };
+  if(stream&&$("camVideo").videoWidth)start(true);else openCamera().then(start);
+}
+$("autoToggle").onchange=function(e){
+  if(!e.target.checked){stopAuto();return}
+  startAuto();
+};
+$("heroAutoBtn").onclick=function(){
+  document.querySelector('[aria-labelledby="camH"]').scrollIntoView({behavior:"smooth"});
+  startAuto();
+};
+function updateMuteBtn(){$("muteBtn").textContent=state.settings.voice?"Mute voice":"Unmute voice"}
+$("muteBtn").onclick=function(){
+  state.settings.voice=!state.settings.voice;save();
+  $("voiceToggle").checked=state.settings.voice;
+  if(!state.settings.voice)stopSpeaking();
+  updateMuteBtn();
+  showToast(state.settings.voice?"Voice announcements on.":"Voice muted.");
+};
+$("stopAutoBtn").onclick=function(){stopAuto()};
+["scanLocation","scanBox","scanShelf"].forEach(function(id){
+  $(id).addEventListener("change",rememberPlace);
+});
+
+/* ---------- Gemini identification ---------- */
+var GEMINI_MODELS=["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-flash-latest"];
+function geminiCall(model,base64){
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+    body:JSON.stringify({
+      contents:[{parts:[
+        {text:"You are cataloguing storage. List every distinct physical item clearly visible in this photo. "+
+          "Reply with ONLY a JSON array like [{\"name\":\"cardboard box\",\"quantity\":2}]. "+
+          "Use short plain names, count duplicates as quantity, do not list walls, floors, shelves themselves, or anything you cannot clearly see. "+
+          "If nothing is clear, reply []."},
+        {inline_data:{mime_type:"image/jpeg",data:base64}}
+      ]}],
+      generationConfig:{temperature:0.1}
+    })
+  });
+}
+function parseSuggestions(text){
+  var m=String(text||"").match(/\[[\s\S]*\]/);
+  if(!m)return [];
+  try{
+    var arr=JSON.parse(m[0]);
+    return arr.filter(function(x){return x&&x.name}).map(function(x){
+      return {name:String(x.name).trim(),qty:Math.max(1,parseInt(x.quantity,10)||1)}});
+  }catch(e){return []}
+}
+function identifyScan(id){
+  var sc=state.scans.find(function(s){return s.id===id});if(!sc)return;
+  if(!geminiKey){
+    sc.status="error";
+    sc.error="No Gemini key saved yet. Add your key in “Gemini key settings” at the top, or switch to Chattabox mode and download the photo.";
+    save();renderAll();$("keyDetails").open=true;
+    speak("No Gemini key saved yet. The photo is waiting.");
+    return;
+  }
+  sc.status="identifying";sc.error="";save();renderAll();
+  var base64=sc.src.split(",")[1]||"";
+  var attempt=function(i){
+    return geminiCall(GEMINI_MODELS[i],base64).then(function(resp){
+      if(resp.status===404&&i<GEMINI_MODELS.length-1)return attempt(i+1);
+      return resp.json().catch(function(){return{}}).then(function(data){
+        if(!resp.ok){
+          var msg=(data.error&&data.error.message)||("Gemini returned error "+resp.status);
+          throw new Error(resp.status===400||resp.status===401||resp.status===403
+            ?"Gemini refused the key ("+resp.status+"). Check the key in Settings — the photo is kept waiting. Details: "+msg
+            :"Gemini could not identify this photo ("+resp.status+"). The photo is kept waiting. Details: "+msg);
+        }
+        var text="";
+        try{text=data.candidates[0].content.parts.map(function(p){return p.text||""}).join("")}catch(e){}
+        return parseSuggestions(text);
+      });
+    });
+  };
+  attempt(0).then(function(suggestions){
+    var cur=state.scans.find(function(s){return s.id===id});if(!cur)return;
+    cur.suggestions=suggestions;cur.status="suggested";cur.error="";save();renderAll();
+    if(suggestions.length){
+      var total=suggestions.reduce(function(a,s){return a+s.qty},0);
+      speak("Found "+total+": "+suggestions.map(function(s){return s.name}).join(", ")+".");
+    }else speak("Nothing clear there — hold steady a moment, or move closer.");
+  }).catch(function(err){
+    var cur=state.scans.find(function(s){return s.id===id});if(!cur)return;
+    cur.status="error";
+    cur.error=(err&&err.message)||"Identification failed — check your connection and try again.";
+    save();renderAll();
+    speak("Identification failed. The photo is safe and waiting.");
+  });
+}
+</script>
+<script>
+/* ---------- mode & key ---------- */
+function setMode(m){
+  state.settings.mode=m;save();renderMode();
+  if(m==="gemini"&&!geminiKey)$("keyDetails").open=true;
+}
+$("modeGemini").onchange=function(){setMode("gemini")};
+$("modeQueue").onchange=function(){setMode("queue")};
+$("saveKeyBtn").onclick=function(){
+  var v=$("keyInput").value.trim();
+  if(!v){showToast("Paste your Gemini key first.");return}
+  geminiKey=v;
+  try{localStorage.setItem("storageScannerGeminiKey",v)}catch(e){}
+  $("keyInput").value="";state.settings.mode="gemini";save();renderAll();
+  showToast("Key saved in this browser only.");
+};
+$("clearKeyBtn").onclick=function(){
+  askConfirm("Remove saved key?","The Gemini key will be removed from this browser. Your list and photos stay.","Remove key").then(function(yes){
+    if(!yes)return;geminiKey="";
+    try{localStorage.removeItem("storageScannerGeminiKey")}catch(e){}
+    renderMode();showToast("Key removed from this browser.");
+  });
+};
+$("voiceToggle").onchange=function(e){
+  state.settings.voice=e.target.checked;save();
+  updateMuteBtn();
+  if(e.target.checked)speak("Voice feedback on. I will tell you what each scan sees.");
+  else stopSpeaking();
+};
+
+/* ---------- dynamic actions ---------- */
+document.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-action]");if(!btn)return;
+  var action=btn.getAttribute("data-action"), id=btn.getAttribute("data-id");
+  if(action==="enlarge"){
+    var sc=state.scans.find(function(s){return s.id===btn.getAttribute("data-src")});
+    if(sc)showImage(sc.src,"Scan photo — "+placeText(sc));
+  }
+  else if(action==="enlarge-item"){
+    var it=state.items.find(function(x){return x.id===id});
+    if(it&&it.thumb)showImage(it.thumb,it.name);
+  }
+  else if(action==="identify")identifyScan(id);
+  else if(action==="download-scan"){
+    var s2=state.scans.find(function(s){return s.id===id});
+    if(s2)download("storage-scan-"+new Date(s2.created).toISOString().slice(0,19).replace(/[:T]/g,"-")+".jpg",s2.src);
+  }
+  else if(action==="delete-scan"){
+    askConfirm("Delete this scan?","The photo and its notes will be removed. Items already added to your list stay.","Delete scan").then(function(yes){
+      if(!yes)return;
+      state.scans=state.scans.filter(function(s){return s.id!==id});save();renderAll();
+      showToast("Scan deleted.");
+    });
+  }
+  else if(action==="add-suggestions"){
+    var scan=state.scans.find(function(s){return s.id===id});if(!scan)return;
+    var card=btn.closest("[data-scan]"), list=[];
+    card.querySelectorAll("[data-sugg-check]").forEach(function(cb){
+      if(!cb.checked)return;
+      var i=cb.getAttribute("data-sugg-check");
+      var name=card.querySelector('[data-sugg-name="'+i+'"]').value.trim();
+      var qty=Math.max(1,parseInt(card.querySelector('[data-sugg-qty="'+i+'"]').value,10)||1);
+      if(name)list.push({name:name,qty:qty,thumb:scan.src,
+        place:{location:scan.location,box:scan.box,shelf:scan.shelf},notes:scan.notes||[]});
+    });
+    if(!list.length){showToast("Tick at least one item to add.");return}
+    /* notes belong to the first added item only, to avoid copies */
+    list.forEach(function(x,i){if(i>0)x.notes=[]});
+    addItems(list).then(function(){
+      state.scans=state.scans.filter(function(s){return s.id!==id});
+      save();renderAll();
+      showToast(list.length+" item"+(list.length===1?"":"s")+" added to your storage list.");
+      speak("Added to your storage list.");
+    });
+  }
+  else if(action==="qty-plus"||action==="qty-minus"){
+    var item=state.items.find(function(x){return x.id===id});if(!item)return;
+    item.qty=Math.max(1,(+item.qty||1)+(action==="qty-plus"?1:-1));
+    save();renderItems();refreshItemDetail();
+  }
+  else if(action==="save-edit"){
+    var it2=state.items.find(function(x){return x.id===id});if(!it2)return;
+    var box=btn.closest("[data-item]");
+    var name=box.querySelector('[data-edit="name"]').value.trim();
+    if(!name){showToast("The item needs a name.");return}
+    it2.name=name;
+    it2.location=box.querySelector('[data-edit="location"]').value.trim();
+    it2.box=box.querySelector('[data-edit="box"]').value.trim();
+    it2.shelf=box.querySelector('[data-edit="shelf"]').value.trim();
+    save();renderAll();refreshItemDetail();showToast("Saved.");
+  }
+  else if(action==="delete-item"){
+    var idx=state.items.findIndex(function(x){return x.id===id});if(idx<0)return;
+    lastDeleted={item:state.items[idx],index:idx};
+    state.items.splice(idx,1);delete selected[id];
+    if(detailItemId===id)closeItemDetail();
+    save();renderAll();
+    showToast("Deleted “"+lastDeleted.item.name+"”.",function(){
+      state.items.splice(Math.min(lastDeleted.index,state.items.length),0,lastDeleted.item);
+      save();renderAll();showToast("Restored “"+lastDeleted.item.name+"”.");
+    });
+  }
+  else if(action==="notes")openNotes(btn.getAttribute("data-kind"),id);
+  else if(action==="item-label")showItemLabel(id);
+  else if(action==="open-item")openItemDetail(id);
+  else if(action==="toggle-group"){
+    var key=btn.getAttribute("data-key");
+    if(state.settings.collapsed[key])delete state.settings.collapsed[key];
+    else state.settings.collapsed[key]=true;
+    save();renderItems();
+  }
+  else if(action==="az-jump"){
+    var letter=btn.getAttribute("data-letter");
+    var target=document.getElementById("az-"+(letter==="#"?"other":letter));
+    if(target)target.scrollIntoView({block:"start"});
+  }
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.hasAttribute("data-scan-field")){
+    var card=t.closest("[data-scan]");
+    var sc=state.scans.find(function(s){return s.id===card.getAttribute("data-scan")});
+    if(sc){sc[t.getAttribute("data-scan-field")]=t.value.trim();save();renderScans()}
+  }
+  else if(t.hasAttribute("data-item-tag")){
+    var it=state.items.find(function(x){return x.id===t.getAttribute("data-item-tag")});
+    if(it){it.tag=t.value;save();renderItems();refreshItemDetail()}
+  }
+  else if(t.hasAttribute("data-item-value")){
+    var it2=state.items.find(function(x){return x.id===t.getAttribute("data-item-value")});
+    if(it2){it2.value=Math.max(0,parseFloat(t.value)||0);save();renderItems();refreshItemDetail()}
+  }
+  else if(t.hasAttribute("data-select-item")){
+    selected[t.getAttribute("data-select-item")]=t.checked;renderBulk();
+  }
+});
+function showImage(src,title){
+  $("imageBig").src=src;$("imageTitle").textContent=title||"Photo";
+  $("imageBack").style.display="flex";
+}
+$("imageClose").onclick=function(){$("imageBack").style.display="none"};
+$("imageBack").addEventListener("click",function(e){if(e.target===this)this.style.display="none"});
+
+/* ---------- search / views / sort / group / manual add ---------- */
+$("searchInput").addEventListener("input",function(){
+  renderItems();
+  if(!$("pageSection").classList.contains("hidden"))renderPage();
+});
+$("clearSearchBtn").onclick=function(){$("searchInput").value="";renderItems();$("searchInput").focus()};
+document.querySelectorAll(".view-switch button").forEach(function(b){
+  b.onclick=function(){
+    state.settings.view=b.getAttribute("data-view");save();renderItems();
+  };
+});
+$("sortBy").onchange=function(e){state.settings.sort=e.target.value;save();renderItems()};
+$("groupBy").onchange=function(e){
+  state.settings.groupField=e.target.value;$("filterBy").value="";save();renderItems();
+  if(!$("pageSection").classList.contains("hidden"))renderPage();
+};
+$("filterBy").onchange=function(){
+  renderItems();
+  if(!$("pageSection").classList.contains("hidden"))renderPage();
+};
+function setAllGroups(collapsed){
+  var field=state.settings.groupField||"box";
+  groupItems(shownItems(),field).forEach(function(g){
+    var key=field+":"+g.value;
+    if(collapsed)state.settings.collapsed[key]=true;
+    else delete state.settings.collapsed[key];
+  });
+  save();renderItems();
+}
+$("expandAllBtn").onclick=function(){setAllGroups(false)};
+$("collapseAllBtn").onclick=function(){setAllGroups(true)};
+$("viewPageBtn").onclick=function(){
+  document.body.classList.remove("labels-open");
+  renderPage();
+  $("pageSection").classList.remove("hidden");
+  document.body.classList.add("page-open");
+  $("pageSection").scrollIntoView();
+};
+$("closePageBtn").onclick=function(){
+  $("pageSection").classList.add("hidden");
+  document.body.classList.remove("page-open");
+  document.querySelector('[aria-labelledby="listH"]').scrollIntoView();
+};
+$("itemClose").onclick=closeItemDetail;
+$("itemBack").addEventListener("click",function(e){if(e.target===this)closeItemDetail()});
+$("addItemBtn").onclick=function(){
+  var name=$("addName").value.trim();
+  if(!name){showToast("Give the item a name first.");$("addName").focus();return}
+  var place={location:$("addLocation").value.trim(),box:$("addBox").value.trim(),shelf:$("addShelf").value.trim()};
+  addItems([{name:name,qty:Math.max(1,parseInt($("addQty").value,10)||1),
+    value:Math.max(0,parseFloat($("addValue").value)||0),tag:$("addTag").value,place:place,thumb:""}])
+  .then(function(){
+    $("addName").value="";$("addQty").value="1";$("addValue").value="";
+    showToast("Added “"+name+"” to your storage list.");
+  });
+};
+$("readBtn").onclick=function(){
+  if(!("speechSynthesis" in window)){showToast("This browser cannot read aloud.");return}
+  if(!state.items.length){showToast("Your list is empty — nothing to read.");return}
+  stopSpeaking();
+  var wasVoice=state.settings.voice;state.settings.voice=true;
+  var lines=state.items.map(function(it){
+    return it.qty+" × "+it.name+", "+placeText(it)+", tag "+(it.tag||"Keep")+"."});
+  var u=new SpeechSynthesisUtterance("Your storage list. "+state.items.length+" kinds of items. "+lines.join(" "));
+  u.onend=function(){state.settings.voice=wasVoice};
+  speechSynthesis.speak(u);
+};
+$("stopReadBtn").onclick=stopSpeaking;
+
+/* ---------- bulk move ---------- */
+$("bulkClearBtn").onclick=function(){selected={};renderItems()};
+$("bulkApplyBtn").onclick=function(){
+  var ids=Object.keys(selected).filter(function(id){return selected[id]});
+  if(!ids.length)return;
+  var loc=$("bulkLocation").value.trim(),box=$("bulkBox").value.trim(),shelf=$("bulkShelf").value.trim();
+  if(!loc&&!box&&!shelf){showToast("Fill in at least one of Location, Box, or Shelf.");return}
+  var where=[loc,box,shelf].filter(Boolean).join(" · ");
+  askConfirm("Move "+ids.length+" item"+(ids.length===1?"":"s")+"?",
+    "Set "+where+" on all "+ids.length+" selected item"+(ids.length===1?"":"s")+"? Blank fields keep their current values.",
+    "Move "+ids.length+" items").then(function(yes){
+    if(!yes)return;
+    state.items.forEach(function(it){
+      if(!selected[it.id])return;
+      if(loc)it.location=loc;if(box)it.box=box;if(shelf)it.shelf=shelf;
+    });
+    selected={};$("bulkLocation").value="";$("bulkBox").value="";$("bulkShelf").value="";
+    save();renderAll();showToast("Moved "+ids.length+" item"+(ids.length===1?"":"s")+" to "+where+".");
+  });
+};
+
+/* ---------- labels (QR + barcode) ---------- */
+var lastLabels=null; /* {type:"box"|"shelf"|"location"|"item"} or {itemId} */
+function groupLabelCardHtml(field,value,items){
+  var sorted=items.slice().sort(byName);
+  var qty=sorted.reduce(function(a,it){return a+(+it.qty||0)},0);
+  return '<div class="label-card"><div class="label-main"><div class="label-text">'+
+    "<h3>"+esc(groupLabel(field,value))+"</h3>"+
+    "<div>"+sorted.length+" kind"+(sorted.length===1?"":"s")+" · "+qty+" items total</div><ul>"+
+    sorted.map(function(it){return "<li>"+esc(it.name)+" × "+it.qty+
+      (field!=="location"&&it.location?" — "+esc(it.location):"")+
+      (field!=="box"&&it.box?" — "+esc(it.box):"")+
+      (field!=="shelf"&&it.shelf?" — "+esc(it.shelf):"")+"</li>"}).join("")+
+    "</ul></div>"+
+    labelCodesHtml(groupQrText(field,value,sorted),stableId(field,value))+
+    "</div></div>";
+}
+function itemLabelCardHtml(it){
+  return '<div class="label-card"><div class="label-main"><div class="label-text">'+
+    "<h3>"+esc(it.name)+"</h3>"+
+    "<div>Quantity × "+it.qty+"</div>"+
+    "<div>"+esc(placeText(it))+"</div>"+
+    "<div>Tag: "+esc(it.tag||"Keep")+(it.value?" · Est. "+money(it.value)+" each":"")+"</div>"+
+    "</div>"+
+    labelCodesHtml(itemQrText(it),stableId("item",it.id))+
+    "</div></div>";
+}
+function renderLabels(){
+  if(!lastLabels)return;
+  if(!state.items.length){
+    $("labelsArea").innerHTML='<p class="notice amber">Your list is empty — add items first, then make labels.</p>';
+    return;
+  }
+  var html="";
+  if(lastLabels.itemId){
+    var it=state.items.find(function(x){return x.id===lastLabels.itemId});
+    html=it?itemLabelCardHtml(it)
+      :'<p class="notice amber">That item is no longer on your list.</p>';
+  }else if(lastLabels.type==="item"){
+    html=state.items.slice().sort(byName).map(itemLabelCardHtml).join("");
+  }else{
+    var field=lastLabels.type;
+    html=groupItems(state.items.slice().sort(byName),field).map(function(g){
+      return groupLabelCardHtml(field,g.value,g.items);
+    }).join("");
+  }
+  $("labelsArea").innerHTML=html+
+    '<p class="muted no-print">Screenshot a label, or use your browser’s Print / Share → Print to print these labels — only the labels will print. '+
+    "The QR code reads as plain contents on any phone camera; the barcode and the code printed under it work with “Scan a label” above.</p>";
+}
+function openLabels(){
+  document.body.classList.remove("page-open");
+  $("pageSection").classList.add("hidden");
+  document.body.classList.add("labels-open");
+  renderLabels();
+  $("labelsSection").scrollIntoView({behavior:"smooth"});
+}
+$("showLabelsBtn").onclick=function(){
+  lastLabels={type:$("labelType").value};
+  openLabels();
+};
+function showItemLabel(id){
+  closeItemDetail();
+  lastLabels={itemId:id};
+  openLabels();
+}
+["labelQrToggle","labelBarcodeToggle"].forEach(function(id){
+  $(id).onchange=function(){
+    state.settings.labelQr=$("labelQrToggle").checked;
+    state.settings.labelBarcode=$("labelBarcodeToggle").checked;
+    save();
+    if(lastLabels)renderLabels();
+  };
+});
+
+/* ---------- scan a label: jump to its box / item ---------- */
+var labelStream=null,labelDetector=null,labelScanTimer=null,labelScanPausedUntil=0;
+function labelScanMessage(html,kind){
+  var m=$("labelScanMsg");
+  if(!html){m.className="notice hidden";m.innerHTML="";return}
+  m.className="notice "+(kind||"");m.innerHTML=html;
+}
+function stopLabelCamera(){
+  if(labelScanTimer){clearInterval(labelScanTimer);labelScanTimer=null}
+  if(labelStream){labelStream.getTracks().forEach(function(t){t.stop()});labelStream=null}
+  var v=$("labelVideo");if(v)v.srcObject=null;
+}
+function closeLabelScan(){
+  stopLabelCamera();
+  $("labelScanBack").style.display="none";
+}
+function codeKey(s){return barcodeSafeText(String(s||"").trim()).toLowerCase()}
+function findCodeTarget(raw){
+  var text=String(raw||"").trim();
+  if(!text)return null;
+  var m=text.match(/STORAGE-SCANNER:(BOX|SHELF|LOCATION|ITEM|TAG):([^\n\r]+)/i);
+  if(m){
+    var field=m[1].toLowerCase(),value=m[2].trim();
+    if(field==="item"){
+      var byId=state.items.find(function(it){return codeKey(it.id)===codeKey(value)});
+      return byId?{kind:"item",item:byId}:null;
+    }
+    var values=[];
+    state.items.forEach(function(it){
+      var v=groupValue(it,field);
+      if(values.indexOf(v)<0)values.push(v);
+    });
+    var exact=values.find(function(v){return codeKey(v)===codeKey(value)});
+    if(exact)return {kind:"group",field:field,value:exact};
+    /* a very long name is shortened in the printed code — match its start */
+    var prefix=values.find(function(v){
+      return value.length>=20&&codeKey(v).indexOf(codeKey(value))===0});
+    return prefix?{kind:"group",field:field,value:prefix}:null;
+  }
+  /* typed by hand: an item id, a box/shelf/location, or an item name */
+  var item=state.items.find(function(it){return codeKey(it.id)===codeKey(text)});
+  if(item)return {kind:"item",item:item};
+  var fields=["box","shelf","location"],f,v;
+  for(var i=0;i<fields.length;i++){
+    f=fields[i];
+    v=null;
+    state.items.forEach(function(it){
+      var gv=groupValue(it,f);
+      if(!v&&codeKey(gv)===codeKey(text))v=gv;
+    });
+    if(v)return {kind:"group",field:f,value:v};
+  }
+  item=state.items.find(function(it){return codeKey(it.name)===codeKey(text)});
+  if(item)return {kind:"item",item:item};
+  for(i=0;i<fields.length;i++){
+    f=fields[i];v=null;
+    state.items.forEach(function(it){
+      var gv=groupValue(it,f);
+      if(!v&&codeKey(gv).indexOf(codeKey(text))>-1)v=gv;
+    });
+    if(v)return {kind:"group",field:f,value:v};
+  }
+  item=state.items.find(function(it){return codeKey(it.name).indexOf(codeKey(text))>-1});
+  return item?{kind:"item",item:item}:null;
+}
+function highlightElement(el){
+  document.querySelectorAll(".jump-highlight").forEach(function(x){
+    x.classList.remove("jump-highlight")});
+  if(!el)return;
+  el.classList.add("jump-highlight");
+  el.scrollIntoView({block:"center",behavior:"smooth"});
+  setTimeout(function(){el.classList.remove("jump-highlight")},5000);
+}
+function jumpToTarget(target){
+  closeLabelScan();
+  document.body.classList.remove("labels-open","page-open");
+  $("pageSection").classList.add("hidden");
+  $("searchInput").value="";
+  if(target.kind==="group"){
+    state.settings.groupField=target.field;
+    state.settings.view="grouped";
+    delete state.settings.collapsed[target.field+":"+target.value];
+    save();
+    $("groupBy").value=target.field;
+    $("filterBy").value="";
+    renderItems();
+    $("filterBy").value=target.value;
+    renderItems();
+    var key=target.field+":"+target.value,el=null;
+    document.querySelectorAll("[data-group-key]").forEach(function(x){
+      if(x.getAttribute("data-group-key")===key)el=x;
+    });
+    highlightElement(el||document.querySelector('[aria-labelledby="listH"]'));
+    showToast("Showing "+groupLabel(target.field,target.value)+
+      " — set “Show only” back to Everything to see the whole list.");
+    speak("Showing "+groupLabel(target.field,target.value)+".");
+  }else{
+    state.settings.view="cards";
+    save();
+    $("filterBy").value="";
+    renderItems();
+    var itemEl=null;
+    document.querySelectorAll("[data-item]").forEach(function(x){
+      if(x.getAttribute("data-item")===target.item.id)itemEl=x;
+    });
+    highlightElement(itemEl||document.querySelector('[aria-labelledby="listH"]'));
+    showToast(target.item.name+" × "+target.item.qty+" — "+placeText(target.item));
+    speak(target.item.name+", "+placeText(target.item)+".");
+  }
+}
+function handleLabelCode(raw){
+  var target=findCodeTarget(raw);
+  if(target){jumpToTarget(target);return true}
+  labelScanPausedUntil=Date.now()+3000;
+  labelScanMessage("That code is not in this list: <strong>"+esc(truncateText(String(raw||"").trim(),80))+
+    "</strong>. It may belong to a different list, or the item was renamed or deleted. "+
+    "Try another label, or type the box or item name below.","amber");
+  return false;
+}
+function openLabelScan(){
+  $("labelScanBack").style.display="flex";
+  labelScanMessage("");
+  var supported=typeof window!=="undefined"&&"BarcodeDetector" in window;
+  if(!supported){
+    $("labelCamPlaceholder").style.display="flex";
+    $("labelCamPlaceholderText").textContent="Camera code-scanning is not available in this browser.";
+    labelScanMessage("This browser cannot scan QR codes or barcodes with the camera — that is common on iPhone Safari. "+
+      "No problem: type the code printed under the barcode (like STORAGE-SCANNER:BOX:Box 3), or just the box or item name, below and tap “Jump to it”. "+
+      "Your phone's own Camera app can still read the QR code's contents.","amber");
+    $("labelManual").focus();
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $("labelCamPlaceholder").style.display="flex";
+    labelScanMessage("The camera is not available here. Type the code, box, or item name below instead.","amber");
+    return;
+  }
+  var startDetector=function(formats){
+    try{labelDetector=new BarcodeDetector(formats&&formats.length?{formats:formats}:undefined)}
+    catch(e){labelDetector=new BarcodeDetector()}
+    labelScanTimer=setInterval(function(){
+      if(Date.now()<labelScanPausedUntil)return;
+      var v=$("labelVideo");
+      if(!labelDetector||!v.videoWidth)return;
+      labelDetector.detect(v).then(function(codes){
+        if(codes&&codes.length&&codes[0].rawValue)handleLabelCode(codes[0].rawValue);
+      }).catch(function(){});
+    },400);
+  };
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})
+  .then(function(s){
+    labelStream=s;
+    var v=$("labelVideo");v.srcObject=s;
+    return v.play().then(function(){
+      $("labelCamPlaceholder").style.display="none";
+      labelScanMessage("Camera on — hold the QR code or barcode in view.","ok");
+      if(BarcodeDetector.getSupportedFormats){
+        BarcodeDetector.getSupportedFormats().then(function(all){
+          startDetector(["qr_code","code_128","code_39"].filter(function(f){
+            return all.indexOf(f)>-1}));
+        }).catch(function(){startDetector(null)});
+      }else startDetector(null);
+    });
+  }).catch(function(err){
+    $("labelCamPlaceholder").style.display="flex";
+    $("labelCamPlaceholderText").textContent="Camera was blocked or is unavailable.";
+    labelScanMessage("Camera was blocked or is unavailable ("+esc(err&&err.name||"error")+
+      "). Allow camera access for this site, choose a photo of the label, or type the code below.","error");
+  });
+}
+document.querySelectorAll(".scan-label-open").forEach(function(b){
+  b.onclick=openLabelScan;
+});
+$("labelScanClose").onclick=closeLabelScan;
+$("labelScanBack").addEventListener("click",function(e){
+  if(e.target===this)closeLabelScan();
+});
+$("labelJumpBtn").onclick=function(){
+  var v=$("labelManual").value.trim();
+  if(!v){labelScanMessage("Type a code, box, shelf, location, or item name first.","amber");return}
+  if(handleLabelCode(v))$("labelManual").value="";
+};
+$("labelManual").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();$("labelJumpBtn").click()}
+});
+$("labelPhotoInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  if(!("BarcodeDetector" in window)||typeof createImageBitmap==="undefined"){
+    labelScanMessage("This browser cannot read codes from a photo either. Type the code printed under the barcode, or the box or item name, below.","amber");
+    return;
+  }
+  createImageBitmap(f).then(function(bitmap){
+    var detector=labelDetector||new BarcodeDetector();
+    return detector.detect(bitmap);
+  }).then(function(codes){
+    if(codes&&codes.length&&codes[0].rawValue)handleLabelCode(codes[0].rawValue);
+    else labelScanMessage("No QR code or barcode could be read in that photo. Try a closer, straighter photo, or type the code below.","amber");
+  }).catch(function(){
+    labelScanMessage("That photo could not be read. Type the code, box, or item name below instead.","amber");
+  });
+};
+
+/* ---------- export / import ---------- */
+function exportMessage(text){$("exportMsg").textContent=text}
+function kindWord(n){return n+" kind"+(n===1?"":"s")}
+function mdEscape(s){return String(s==null?"":s).replace(/([\\`*_[\]])/g,"\\$1")}
+function exportItemLines(it,markdown){
+  var name=markdown?"**"+mdEscape(it.name)+"**":it.name;
+  var lines=["- "+name+" × "+it.qty+" — "+placeText(it)+" · "+(it.tag||"Keep")+
+    (it.value?" · est. "+money(it.value)+" each":"")];
+  (it.notes||[]).forEach(function(n){
+    var t=n.type==="text"?n.text:(n.caption&&n.caption!=="Handwritten note"&&n.caption!=="Photo note"?n.caption:"");
+    if(t)lines.push("  Note: "+t);
+  });
+  return lines;
+}
+function groupedExportText(field,markdown,onlyValue){
+  var items=state.items.slice().sort(byName);
+  if(onlyValue!=null)items=items.filter(function(it){return groupValue(it,field)===onlyValue});
+  var qty=items.reduce(function(a,it){return a+(+it.qty||0)},0);
+  var counts=items.length+" kind"+(items.length===1?"":"s")+", "+qty+" total quantity";
+  if(onlyValue!=null){
+    var title=groupLabel(field,onlyValue);
+    var head=[(markdown?"# ":"")+title,counts,""];
+    if(!items.length)head.push("Nothing in this section.");
+    items.forEach(function(it){head=head.concat(exportItemLines(it,markdown))});
+    return head.join("\n");
+  }
+  var lines=[(markdown?"# ":"")+"Storage list",
+    new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})+
+      " · "+counts+" · grouped by "+({box:"Box",shelf:"Shelf",location:"Location"}[field]||field),""];
+  if(!items.length){lines.push("Your storage list is empty.");return lines.join("\n")}
+  groupItems(items,field).forEach(function(g){
+    var gq=g.items.reduce(function(a,it){return a+(+it.qty||0)},0);
+    lines.push((markdown?"## ":"")+groupLabel(field,g.value)+
+      " ("+g.items.length+" kind"+(g.items.length===1?"":"s")+", "+gq+" total)");
+    g.items.forEach(function(it){lines=lines.concat(exportItemLines(it,markdown))});
+    lines.push("");
+  });
+  return lines.join("\n").replace(/\n+$/,"\n");
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");ta.value=text;
+  ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy")}catch(e){}
+  ta.remove();
+}
+function copyExportText(text,msg){
+  var done=function(){exportMessage(msg)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done()});
+  else{fallbackCopy(text);done()}
+}
+function shareExportText(title,text){
+  if(navigator.share){
+    navigator.share({title:title,text:text}).then(function(){
+      exportMessage("Shared — pick your notes app or wherever it should go.");
+    }).catch(function(err){
+      if(err&&err.name==="AbortError"){exportMessage("Share cancelled — nothing was sent.");return}
+      copyExportText(text,"Sharing did not work here, so the text was copied instead — paste it into your notes app.");
+    });
+  }else{
+    copyExportText(text,"This browser has no share sheet, so the text was copied instead — paste it into your notes app.");
+  }
+}
+function csvForItems(items){
+  var cell=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
+  var rows=[["Name","Quantity","Location","Box","Shelf","Status tag","Estimated value each","Notes"].join(",")];
+  items.forEach(function(it){
+    rows.push([it.name,it.qty,it.location,it.box,it.shelf,it.tag,it.value||"",
+      (it.notes||[]).map(function(n){return n.text||n.caption||""}).filter(Boolean).join(" / ")
+    ].map(cell).join(","));
+  });
+  return rows.join("\n");
+}
+function renderExportSections(){
+  var typeEl=$("exportSectionType"),valueEl=$("exportSectionValue");
+  if(!typeEl||!valueEl)return;
+  var field=typeEl.value||"box",keep=valueEl.value;
+  var groups=groupItems(state.items,field);
+  if(!groups.length){
+    valueEl.innerHTML='<option value="">(list is empty)</option>';
+    return;
+  }
+  valueEl.innerHTML=groups.map(function(g){
+    return '<option value="'+esc(g.value)+'">'+esc(groupLabel(field,g.value))+
+      " ("+g.items.length+" kind"+(g.items.length===1?"":"s")+")</option>";
+  }).join("");
+  if(groups.some(function(g){return g.value===keep}))valueEl.value=keep;
+}
+function selectedSection(){
+  var field=$("exportSectionType").value,value=$("exportSectionValue").value;
+  if(!state.items.length||!value&&value!=="(not set)"){
+    if(!state.items.length){exportMessage("Your list is empty — add items first, then export a section.");return null}
+  }
+  return {field:field,value:value,
+    items:state.items.filter(function(it){return groupValue(it,field)===value})};
+}
+$("goExportBtn").onclick=function(){
+  $("exportSection").scrollIntoView({behavior:"smooth"});
+};
+$("exportSectionType").onchange=renderExportSections;
+$("copyBtn").onclick=function(){
+  copyExportText(groupedExportText($("exportGroup").value,false),
+    "Plain text copied, grouped by "+$("exportGroup").value+" — paste it into your notes app.");
+};
+$("copyMarkdownBtn").onclick=function(){
+  copyExportText(groupedExportText($("exportGroup").value,true),
+    "Markdown copied — paste it into a notes app or anywhere Markdown works.");
+};
+$("shareBtn").onclick=function(){
+  shareExportText("Storage list",groupedExportText($("exportGroup").value,false));
+};
+$("csvBtn").onclick=function(){
+  downloadText("storage-list.csv",csvForItems(state.items.slice().sort(byName)),"text/csv");
+  exportMessage("CSV downloaded — it opens in Excel, Numbers, or Google Sheets. Photos are not in the CSV; use the full backup for those.");
+};
+$("backupBtn").onclick=function(){
+  var backup={app:"storage-scanner-html",version:1,exported:new Date().toISOString(),
+    items:state.items,scans:state.scans,
+    settings:{mode:state.settings.mode,voice:state.settings.voice,
+      location:state.settings.location,box:state.settings.box,shelf:state.settings.shelf,
+      view:state.settings.view,sort:state.settings.sort,
+      groupField:state.settings.groupField,collapsed:state.settings.collapsed,
+      labelQr:state.settings.labelQr,labelBarcode:state.settings.labelBarcode}};
+  downloadText("storage-scanner-backup.json",JSON.stringify(backup),"application/json");
+  exportMessage("Full backup downloaded — it includes your items, photos, notes, and waiting scans (not your Gemini key). Keep it somewhere safe.");
+};
+$("copySectionBtn").onclick=function(){
+  var s=selectedSection();if(!s)return;
+  copyExportText(groupedExportText(s.field,false,s.value),
+    groupLabel(s.field,s.value)+" copied as plain text — paste it into your notes app.");
+};
+$("shareSectionBtn").onclick=function(){
+  var s=selectedSection();if(!s)return;
+  shareExportText(groupLabel(s.field,s.value),groupedExportText(s.field,false,s.value));
+};
+$("csvSectionBtn").onclick=function(){
+  var s=selectedSection();if(!s)return;
+  var safe=s.value.replace(/[^\w-]+/g,"-").replace(/^-+|-+$/g,"")||"section";
+  downloadText("storage-"+s.field+"-"+safe+".csv",csvForItems(s.items.slice().sort(byName)),"text/csv");
+  exportMessage(groupLabel(s.field,s.value)+" downloaded as CSV ("+s.items.length+" kinds).");
+};
+
+/* Import: preview first, then Add (merge) or Replace (confirmed).
+   A bad file shows a plain error and changes nothing. */
+var pendingImport=null; /* {kind,items,scans,settings,label} */
+function clearImportPreview(){
+  pendingImport=null;
+  $("importPreview").classList.add("hidden");
+}
+function importError(msg){
+  clearImportPreview();
+  exportMessage(msg+" Nothing was changed.");
+  showToast(msg);
+}
+function showImportPreview(kind,items,scans,settings,label){
+  pendingImport={kind:kind,items:items,scans:scans||null,settings:settings||null,label:label};
+  var qty=items.reduce(function(a,it){return a+(+it.qty||0)},0);
+  $("importPreviewTitle").textContent="Import preview — "+label;
+  $("importPreviewText").textContent=
+    items.length+" kind"+(items.length===1?"":"s")+" of items, "+qty+" total quantity"+
+    (scans?", plus "+scans.length+" waiting scan"+(scans.length===1?"":"s")+" with photos":"")+
+    ". Your list right now has "+state.items.length+" kind"+(state.items.length===1?"":"s")+".";
+  var shown=items.slice(0,8);
+  $("importPreviewList").innerHTML=shown.map(function(it){
+    return "<li>"+esc(it.name)+" × "+it.qty+" — "+esc(placeText(it))+"</li>";
+  }).join("")+(items.length>shown.length
+    ?"<li>…and "+(items.length-shown.length)+" more</li>":"");
+  $("importPreview").classList.remove("hidden");
+  exportMessage("Preview ready — choose “Add to my list” or “Replace my list”. Nothing has changed yet.");
+  $("importPreview").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function parseCsvRows(text){
+  var rows=[],row=[],cell="",inQuotes=false,i,c;
+  text=String(text||"").replace(/^\uFEFF/,"");
+  for(i=0;i<text.length;i++){
+    c=text.charAt(i);
+    if(inQuotes){
+      if(c==='"'){
+        if(text.charAt(i+1)==='"'){cell+='"';i++}
+        else inQuotes=false;
+      }else cell+=c;
+    }else if(c==='"'&&cell==="")inQuotes=true;
+    else if(c===","){row.push(cell);cell=""}
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text.charAt(i+1)==="\n")i++;
+      row.push(cell);cell="";rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(inQuotes)throw new Error("That CSV has an unclosed quote, so it could not be read.");
+  if(cell!==""||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(v){return String(v).trim()!==""})});
+}
+function parseCsvItems(text){
+  var rows=parseCsvRows(text);
+  if(rows.length<2)throw new Error("That CSV has no item rows under its heading row.");
+  var aliases={
+    name:["name","item","itemname","title"],
+    qty:["quantity","qty","count","amount"],
+    location:["location"],box:["box"],shelf:["shelf"],
+    notes:["notes","note","comment","comments"],
+    tag:["tag","status","statustag"],
+    value:["value","estimatedvalue","estimatedvalueeach","price","cost"]
+  };
+  var col={};
+  rows[0].forEach(function(h,i){
+    var key=String(h).toLowerCase().replace(/[^a-z0-9]/g,"");
+    Object.keys(aliases).forEach(function(field){
+      if(aliases[field].indexOf(key)>-1&&col[field]==null)col[field]=i;
+    });
+  });
+  if(col.name==null)
+    throw new Error("That CSV needs a “Name” column (columns like Name, Quantity, Location, Box, Shelf, Notes, Tag, Value).");
+  var items=[];
+  rows.slice(1).forEach(function(r){
+    var get=function(field){return col[field]==null?"":String(r[col[field]]||"").trim()};
+    var name=get("name");
+    if(!name)return;
+    var tag=TAGS.find(function(t){return t.toLowerCase()===get("tag").toLowerCase()})||"Keep";
+    var noteText=get("notes");
+    items.push({id:uid(),name:name,
+      qty:Math.max(1,parseInt(get("qty"),10)||1),
+      location:get("location"),box:get("box"),shelf:get("shelf"),
+      tag:tag,
+      value:Math.max(0,parseFloat(get("value").replace(/[$,]/g,""))||0),
+      thumb:"",
+      notes:noteText?[{id:uid(),created:Date.now(),type:"text",text:noteText,caption:"",src:""}]:[],
+      created:Date.now()});
+  });
+  if(!items.length)throw new Error("No items with a name were found in that CSV.");
+  return items;
+}
+function parsePastedItems(text){
+  var place=currentPlace(),items=[];
+  String(text||"").split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim().replace(/^[-*•]\s+/,"");
+    if(!line)return;
+    if(/^storage list\b/i.test(line))return;
+    if(/\(\d+ kinds?,.*total\)\s*$/.test(line)&&line.indexOf("×")<0)return;
+    var qty=1,m;
+    if((m=line.match(/^(\d+)\s*[x×]\s+(.+)$/i))){qty=+m[1];line=m[2].trim()}
+    else if((m=line.match(/^(.+?)\s*[x×]\s*(\d+)\s*(?:—.*)?$/i))){
+      line=m[1].trim();qty=+m[2];
+    }else if((m=line.match(/^(.+?)\s+—\s+.*$/))&&line.indexOf("·")>-1){
+      line=m[1].trim(); /* a line pasted back from an exported list */
+    }
+    if(!line)return;
+    items.push({id:uid(),name:line,qty:Math.max(1,qty||1),
+      location:place.location,box:place.box,shelf:place.shelf,
+      tag:"Keep",value:0,thumb:"",notes:[],created:Date.now()});
+  });
+  return items;
+}
+$("importInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var text=String(r.result||"");
+    var looksJson=/\.json$/i.test(f.name)||/json/i.test(f.type)||/^\s*\{/.test(text);
+    try{
+      if(looksJson){
+        var data;
+        try{data=JSON.parse(text)}
+        catch(err){throw new Error("That file is not readable backup JSON.")}
+        if(!data||!Array.isArray(data.items)||!Array.isArray(data.scans))
+          throw new Error("That JSON does not look like a Storage Scanner backup (it needs items and scans).");
+        var cleanItems=sanitizeItems(data.items),cleanScans=sanitizeScans(data.scans);
+        if(!cleanItems.length&&!cleanScans.length)
+          throw new Error("That backup is empty — there is nothing to import.");
+        showImportPreview("backup",cleanItems,cleanScans,data.settings||null,
+          "full backup (“"+f.name+"”, photos included)");
+      }else{
+        showImportPreview("csv",parseCsvItems(text),null,null,"CSV file (“"+f.name+"”)");
+      }
+    }catch(err){
+      importError(err&&err.message?err.message:"That file could not be imported.");
+    }
+  };
+  r.onerror=function(){importError("That file could not be read.")};
+  r.readAsText(f);
+};
+$("pastePreviewBtn").onclick=function(){
+  var items=parsePastedItems($("pasteImport").value);
+  if(!items.length){
+    importError("No items were found in the pasted text — put one item per line, like “Winter tires x4”.");
+    return;
+  }
+  showImportPreview("paste",items,null,null,"pasted list");
+};
+$("importCancelBtn").onclick=function(){
+  clearImportPreview();
+  exportMessage("Import cancelled — nothing was changed.");
+};
+$("importAddBtn").onclick=function(){
+  if(!pendingImport)return;
+  var imp=pendingImport;
+  var finish=function(msg){
+    clearImportPreview();
+    if(imp.kind==="paste")$("pasteImport").value="";
+    save();renderAll();
+    exportMessage(msg);
+    showToast(msg);
+  };
+  if(imp.kind==="backup"){
+    /* keep imported ids so printed item labels still match; only
+       regenerate an id that is already taken in this list */
+    var taken={};
+    state.items.forEach(function(it){taken[it.id]=true});
+    imp.items.forEach(function(it){
+      if(taken[it.id])it.id=uid();
+      taken[it.id]=true;
+      state.items.push(it);
+    });
+    var scanTaken={};
+    state.scans.forEach(function(sc){scanTaken[sc.id]=true});
+    (imp.scans||[]).forEach(function(sc){
+      if(scanTaken[sc.id])sc.id=uid();
+      scanTaken[sc.id]=true;
+      state.scans.push(sc);
+    });
+    finish("Added "+kindWord(imp.items.length)+" of items"+
+      (imp.scans&&imp.scans.length?" and "+imp.scans.length+" waiting scans":"")+
+      " from the backup. Your existing list was kept.");
+  }else{
+    addItems(imp.items.map(function(it){
+      return {name:it.name,qty:it.qty,value:it.value,tag:it.tag,thumb:it.thumb||"",
+        notes:it.notes||[],
+        place:{location:it.location,box:it.box,shelf:it.shelf}};
+    })).then(function(){
+      finish("Added "+kindWord(imp.items.length)+" of items to your list.");
+    });
+  }
+};
+$("importReplaceBtn").onclick=function(){
+  if(!pendingImport)return;
+  var imp=pendingImport;
+  var detail=imp.kind==="backup"
+    ?"Your current "+kindWord(state.items.length)+" of items and "+state.scans.length+
+      " waiting scans will be replaced by the backup's "+kindWord(imp.items.length)+" and "+
+      (imp.scans?imp.scans.length:0)+" waiting scans, photos included. Your saved Gemini key is not touched."
+    :"Your current "+kindWord(state.items.length)+" of items will be replaced by the imported "+
+      imp.items.length+" kinds. Waiting scans stay as they are.";
+  askConfirm("Replace your whole list?",detail+" This cannot be undone — download a backup first if you are not sure.",
+    "Replace my list").then(function(yes){
+    if(!yes){exportMessage("Replace cancelled — nothing was changed.");return}
+    state.items=imp.items;
+    if(imp.kind==="backup"){
+      state.scans=imp.scans||[];
+      if(imp.settings){
+        state.settings=Object.assign({},DEFAULT_SETTINGS,state.settings,imp.settings);
+        if(!state.settings.collapsed||typeof state.settings.collapsed!=="object")
+          state.settings.collapsed={};
+      }
+    }
+    selected={};
+    clearImportPreview();
+    if(imp.kind==="paste")$("pasteImport").value="";
+    save();syncSettingsUi();renderAll();
+    var msg="List replaced — now "+kindWord(state.items.length)+" of items.";
+    exportMessage(msg);showToast(msg);
+  });
+};
+$("downloadWaitingBtn").onclick=function(){
+  if(!state.scans.length)return;
+  state.scans.forEach(function(sc,i){
+    setTimeout(function(){
+      download("storage-scan-"+(i+1)+"-"+new Date(sc.created).toISOString().slice(0,10)+".jpg",sc.src);
+    },i*450);
+  });
+  showToast("Downloading "+state.scans.length+" waiting photo"+(state.scans.length===1?"":"s")+" — send them to Chattabox in chat to identify.");
+};
+</script>
+<script>
+/* ---------- notes ---------- */
+var notesTarget=null, pendingPhotoNote="";
+function targetObject(){
+  if(!notesTarget)return null;
+  var pool=notesTarget.kind==="item"?state.items:state.scans;
+  return pool.find(function(x){return x.id===notesTarget.id})||null;
+}
+function openNotes(kind,id){
+  notesTarget={kind:kind,id:id};pendingPhotoNote="";
+  $("notePhotoPreview").innerHTML="";$("noteCaption").value="";
+  $("noteText").value="";$("voiceText").value="";$("dictateMsg").textContent="";
+  clearPenPad();renderNotes();
+  $("notesBack").style.display="flex";
+}
+function renderNotes(){
+  var o=targetObject();if(!o)return;
+  $("notesTitle").textContent="Notes — "+(notesTarget.kind==="item"?o.name:"scan, "+placeText(o));
+  var notes=o.notes||[];
+  $("notesList").innerHTML=notes.length?notes.map(function(n){
+    var inner="";
+    if(n.type==="photo"||n.type==="pen")
+      inner='<img src="'+esc(n.src)+'" data-note-img="'+n.id+'" alt="'+(n.type==="pen"?"Handwritten note":"Photo note")+'">';
+    var text=n.type==="text"?esc(n.text):esc(n.caption||(n.type==="pen"?"Handwritten note":"Photo note"));
+    return '<div class="note-row">'+inner+'<div style="flex:1;min-width:0"><div>'+text+'</div>'+
+      '<div class="meta">'+new Date(n.created).toLocaleString()+'</div>'+
+      '<div class="row" style="margin-top:6px">'+
+      (n.type==="photo"?'<button type="button" data-note-draw="'+n.id+'">Draw on photo</button>':"")+
+      '<button type="button" class="danger" data-note-delete="'+n.id+'">Delete note</button>'+
+      '</div></div></div>';
+  }).join(""):'<p class="muted">No notes yet. Add one below — type, voice, pen, or photo.</p>';
+}
+function addNote(note){
+  var o=targetObject();if(!o)return;
+  o.notes=o.notes||[];o.notes.push(Object.assign({id:uid(),created:Date.now()},note));
+  if(notesTarget.kind==="item"&&note.type==="photo"&&!o.thumb)o.thumb=note.src;
+  save();renderNotes();renderAll();
+  showToast("Note saved.");
+}
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b?"true":"false")});
+    document.querySelectorAll("[data-pane]").forEach(function(p){
+      p.classList.toggle("hidden",p.getAttribute("data-pane")!==b.getAttribute("data-tab"))});
+  };
+});
+$("notesClose").onclick=function(){$("notesBack").style.display="none";stopDictation()};
+$("saveTextNoteBtn").onclick=function(){
+  var v=$("noteText").value.trim();if(!v){showToast("Write the note first.");return}
+  addNote({type:"text",text:v});$("noteText").value="";
+};
+$("saveVoiceNoteBtn").onclick=function(){
+  var v=$("voiceText").value.trim();if(!v){showToast("Nothing to save yet — dictate or type above.");return}
+  addNote({type:"text",text:v});$("voiceText").value="";
+};
+$("notesList").addEventListener("click",function(e){
+  var img=e.target.closest("[data-note-img]");
+  if(img){var o=targetObject();var n=o&&(o.notes||[]).find(function(x){return x.id===img.getAttribute("data-note-img")});
+    if(n)showImage(n.src,n.caption||"Note");return}
+  var del=e.target.closest("[data-note-delete]");
+  if(del){
+    askConfirm("Delete this note?","This note will be removed. The item itself stays.","Delete note").then(function(yes){
+      if(!yes)return;var o2=targetObject();if(!o2)return;
+      o2.notes=(o2.notes||[]).filter(function(x){return x.id!==del.getAttribute("data-note-delete")});
+      save();renderNotes();renderAll();showToast("Note deleted.");
+    });return;
+  }
+  var draw=e.target.closest("[data-note-draw]");
+  if(draw)openDraw(draw.getAttribute("data-note-draw"));
+});
+/* dictation */
+var recognition=null;
+function stopDictation(){if(recognition){try{recognition.stop()}catch(e){}recognition=null;
+  $("dictateBtn").textContent="Start dictation"}}
+$("dictateBtn").onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $("dictateMsg").textContent="Voice dictation is not available in this browser. Type your note in the box below instead — or use the microphone key on your phone keyboard.";
+    return;
+  }
+  if(recognition){stopDictation();return}
+  recognition=new SR();recognition.lang="en-CA";recognition.interimResults=true;recognition.continuous=false;
+  var base=$("voiceText").value;
+  recognition.onresult=function(ev){
+    var txt="";
+    for(var i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;
+    $("voiceText").value=(base?base+" ":"")+txt;
+  };
+  recognition.onerror=function(ev){
+    $("dictateMsg").textContent="Dictation stopped ("+(ev.error||"error")+"). You can type in the box below, or tap Start dictation and try again.";
+    stopDictation();
+  };
+  recognition.onend=function(){stopDictation()};
+  try{recognition.start();$("dictateBtn").textContent="Stop dictation";
+    $("dictateMsg").textContent="Listening… speak now. Tap Stop when you are done.";}
+  catch(e){$("dictateMsg").textContent="Dictation could not start. Type your note below instead.";recognition=null}
+};
+/* pen pad */
+var penErasing=false, penDrawing=false, penLast=null, penDirty=false;
+function penCtx(){return $("penCanvas").getContext("2d")}
+function clearPenPad(){
+  var c=$("penCanvas"),ctx=penCtx();
+  ctx.save();ctx.globalCompositeOperation="source-over";
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);ctx.restore();
+  penDirty=false;
+}
+function setPenMode(erasing){
+  penErasing=erasing;
+  $("penDrawBtn").classList.toggle("primary",!erasing);
+  $("penEraseBtn").classList.toggle("primary",erasing);
+}
+$("penDrawBtn").onclick=function(){setPenMode(false)};
+$("penEraseBtn").onclick=function(){setPenMode(true)};
+$("penClearBtn").onclick=function(){
+  if(!penDirty){clearPenPad();return}
+  askConfirm("Clear the pad?","Everything drawn on the pad will be wiped.","Clear pad").then(function(yes){
+    if(yes)clearPenPad();
+  });
+};
+function canvasPoint(canvas,e){
+  var r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};
+}
+function wireStrokeCanvas(canvas,onStrokeStart){
+  var drawing=false,last=null;
+  canvas.addEventListener("pointerdown",function(e){
+    e.preventDefault();canvas.setPointerCapture(e.pointerId);
+    drawing=true;last=canvasPoint(canvas,e);
+    if(onStrokeStart)onStrokeStart();
+    strokeTo(canvas,last,last);
+  });
+  canvas.addEventListener("pointermove",function(e){
+    if(!drawing)return;e.preventDefault();
+    var p=canvasPoint(canvas,e);strokeTo(canvas,last,p);last=p;
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    canvas.addEventListener(ev,function(){drawing=false;last=null});
+  });
+  function strokeTo(cv,a,b){
+    var ctx=cv.getContext("2d");
+    ctx.lineCap="round";ctx.lineJoin="round";
+    if(cv.id==="penCanvas"){
+      if(penErasing){ctx.globalCompositeOperation="destination-out";ctx.strokeStyle="rgba(0,0,0,1)";ctx.lineWidth=34}
+      else{ctx.globalCompositeOperation="source-over";ctx.strokeStyle="#14201c";ctx.lineWidth=5}
+      penDirty=true;
+    }else{
+      ctx.globalCompositeOperation="source-over";
+      ctx.strokeStyle=drawColor;ctx.lineWidth=+$("drawWidth").value||7;
+    }
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.globalCompositeOperation="source-over";
+  }
+}
+wireStrokeCanvas($("penCanvas"));
+$("savePenNoteBtn").onclick=function(){
+  if(!penDirty){showToast("Draw or write on the pad first.");return}
+  /* flatten onto white so eraser holes do not show as black */
+  var src=$("penCanvas"),out=document.createElement("canvas");
+  out.width=src.width;out.height=src.height;
+  var ctx=out.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,out.width,out.height);
+  ctx.drawImage(src,0,0);
+  addNote({type:"pen",src:out.toDataURL("image/jpeg",0.85),caption:"Handwritten note"});
+  clearPenPad();
+};
+/* photo notes */
+$("notePhotoInput").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  fileToDataUrl(f).then(function(url){
+    pendingPhotoNote=url;
+    $("notePhotoPreview").innerHTML='<img src="'+url+'" alt="Photo note preview" style="width:100%;border-radius:14px;margin-top:12px">';
+  });
+};
+$("savePhotoNoteBtn").onclick=function(){
+  if(!pendingPhotoNote){showToast("Take or choose a photo first.");return}
+  addNote({type:"photo",src:pendingPhotoNote,caption:$("noteCaption").value.trim()});
+  pendingPhotoNote="";$("notePhotoPreview").innerHTML="";$("noteCaption").value="";
+};
+/* draw on photo */
+var drawColor="#e11d48", drawHistory=[], drawOriginal="", drawNoteId=null;
+wireStrokeCanvas($("drawCanvas"),function(){
+  drawHistory.push($("drawCanvas").toDataURL("image/png"));
+  if(drawHistory.length>25)drawHistory.shift();
+});
+function paintDrawCanvas(src){
+  var img=new Image();
+  img.onload=function(){
+    var c=$("drawCanvas");
+    var scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
+    c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  };
+  img.src=src;
+}
+function openDraw(noteId){
+  var o=targetObject();if(!o)return;
+  var n=(o.notes||[]).find(function(x){return x.id===noteId});if(!n)return;
+  drawNoteId=noteId;drawOriginal=n.src;drawHistory=[];
+  paintDrawCanvas(n.src);
+  $("drawBack").style.display="flex";
+}
+document.querySelectorAll(".swatch").forEach(function(b){
+  b.onclick=function(){
+    drawColor=b.getAttribute("data-color");
+    document.querySelectorAll(".swatch").forEach(function(x){x.classList.toggle("sel",x===b)});
+  };
+});
+$("drawUndoBtn").onclick=function(){
+  var prev=drawHistory.pop();
+  if(!prev){showToast("Nothing to undo.");return}
+  paintDrawCanvas(prev);
+};
+$("drawClearBtn").onclick=function(){
+  askConfirm("Clear the drawing?","Your marks will be wiped and the photo shown clean again. Saved notes are not touched.","Clear drawing").then(function(yes){
+    if(yes){drawHistory=[];paintDrawCanvas(drawOriginal)}
+  });
+};
+$("drawSaveBtn").onclick=function(){
+  var url=$("drawCanvas").toDataURL("image/jpeg",0.88);
+  var o=targetObject();
+  var orig=o&&(o.notes||[]).find(function(x){return x.id===drawNoteId});
+  addNote({type:"photo",src:url,caption:((orig&&orig.caption)||"Photo")+" (annotated)"});
+  $("drawBack").style.display="none";
+  showToast("Annotated copy saved — the original photo is kept too.");
+};
+$("drawCancelBtn").onclick=function(){$("drawBack").style.display="none"};
+
+/* ---------- init ---------- */
+function syncSettingsUi(){
+  $("scanLocation").value=state.settings.location||"";
+  $("scanBox").value=state.settings.box||"";
+  $("scanShelf").value=state.settings.shelf||"";
+  $("addLocation").value=state.settings.location||"";
+  $("addBox").value=state.settings.box||"";
+  $("addShelf").value=state.settings.shelf||"";
+  $("voiceToggle").checked=!!state.settings.voice;
+  $("labelQrToggle").checked=state.settings.labelQr!==false;
+  $("labelBarcodeToggle").checked=state.settings.labelBarcode!==false;
+  $("sortBy").value=state.settings.sort||"name";
+  $("groupBy").value=state.settings.groupField||"box";
+  $("filterBy").value="";
+  if(!state.settings.collapsed||typeof state.settings.collapsed!=="object")state.settings.collapsed={};
+}
+loadState().then(function(){
+  syncSettingsUi();renderAll();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    camMessage("Camera is not available in this browser or on this connection. “Choose a photo from my library” below works the same way. (The camera needs an HTTPS page, like GitHub Pages or Cloudflare Pages.)","amber");
+});
+</script>
+</body>
+</html>
